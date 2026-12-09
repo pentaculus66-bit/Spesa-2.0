@@ -130,22 +130,41 @@
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       flex-shrink: 0;
     }
 
+    /* Modern Expressive Cloud Share Button */
     .sync-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 11px;
+      gap: 7px;
+      padding: 7px 13px;
       border-radius: 999px;
-      border: 1px solid var(--outline);
+      border: 1.5px solid var(--outline);
       background: var(--surface-variant);
       color: var(--on-surface);
-      font-size: 0.76rem;
-      font-weight: 700;
+      font-size: 0.78rem;
+      font-weight: 800;
       cursor: pointer;
+      transition: transform 0.14s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .sync-pill:active { transform: scale(0.95); }
+    .sync-pill.is-live {
+      background: var(--secondary-container);
+      color: var(--on-secondary-container);
+      border-color: var(--primary);
+    }
+
+    .sync-svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .sync-dot {
@@ -153,8 +172,9 @@
       height: 8px;
       border-radius: 50%;
       background: #94a3b8;
+      flex-shrink: 0;
     }
-    .sync-dot.online { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+    .sync-dot.online { background: #22c55e; box-shadow: 0 0 7px #22c55e; }
     .sync-dot.syncing { background: #f59e0b; }
     .sync-dot.error { background: #ef4444; }
 
@@ -162,14 +182,24 @@
       width: 36px;
       height: 36px;
       border-radius: 12px;
-      border: 1px solid var(--outline);
+      border: 1.5px solid var(--outline);
       background: var(--surface-variant);
       color: var(--on-surface);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1rem;
       cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+    .icon-btn:active { transform: scale(0.93); }
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     /* Filter Chips Bar */
@@ -226,7 +256,7 @@
       position: relative;
       border-radius: 22px;
       border: 1.5px solid var(--outline);
-      background: var(--surface);
+      background-color: var(--surface);
       box-shadow: var(--shadow-sm);
       overflow: hidden;
       transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.2s ease;
@@ -239,6 +269,7 @@
 
     .item-card.is-deferrable {
       background: var(--deferrable-bg) !important;
+      background-image: none !important;
       border: 2px solid var(--deferrable-border) !important;
       color: var(--deferrable-fg);
     }
@@ -346,14 +377,14 @@
       border-radius: 999px;
       font-size: 0.72rem;
       font-weight: 700;
-      background: rgba(255,255,255,0.52);
+      background: rgba(255,255,255,0.62);
       color: #111827;
       border: 1px solid rgba(0,0,0,0.12);
     }
     [data-theme="dark"] .cat-pill {
-      background: rgba(0,0,0,0.45);
+      background: rgba(0,0,0,0.52);
       color: #f3f4f6;
-      border-color: rgba(255,255,255,0.16);
+      border-color: rgba(255,255,255,0.18);
     }
     .cat-pill.done {
       opacity: 0.45;
@@ -373,7 +404,7 @@
     .qty-badge {
       padding: 6px 10px;
       border-radius: 14px;
-      background: rgba(255,255,255,0.58);
+      background: rgba(255,255,255,0.65);
       color: #111827;
       font-size: 0.86rem;
       font-weight: 800;
@@ -382,9 +413,9 @@
       border: 1px solid rgba(0,0,0,0.1);
     }
     [data-theme="dark"] .qty-badge {
-      background: rgba(0,0,0,0.48);
+      background: rgba(0,0,0,0.52);
       color: #f8fafc;
-      border-color: rgba(255,255,255,0.15);
+      border-color: rgba(255,255,255,0.16);
     }
 
     /* Expandable Drawer inside Card */
@@ -395,7 +426,7 @@
       background: rgba(255,255,255,0.28);
     }
     [data-theme="dark"] .item-drawer {
-      background: rgba(0,0,0,0.32);
+      background: rgba(0,0,0,0.34);
     }
     .item-card.expanded .item-drawer {
       display: block;
@@ -803,12 +834,28 @@
         <span class="brand-title">Spesa 2.0</span>
       </div>
       <div class="top-actions">
-        <button class="sync-pill" id="syncStatusBtn" type="button" title="Configura sincronizzazione Bin + Key">
+        <button class="sync-pill" id="syncStatusBtn" type="button" title="Condivisione Cloud Bin + Key">
+          <svg class="sync-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+            <path d="M12 13v6"/>
+            <path d="m9.5 15.5 2.5-2.5 2.5 2.5"/>
+          </svg>
           <span class="sync-dot" id="syncDot"></span>
-          <span id="syncLabel">Locale</span>
+          <span id="syncLabel">Condividi</span>
         </button>
-        <button class="icon-btn" id="manualSyncBtn" type="button" title="Aggiorna ora">🔄</button>
-        <button class="icon-btn" id="themeToggleBtn" type="button" title="Cambia tema">🌓</button>
+        <button class="icon-btn" id="manualSyncBtn" type="button" title="Sincronizza ora" aria-label="Sincronizza ora">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+            <path d="M16 16h5v5"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="themeToggleBtn" type="button" title="Cambia tema" aria-label="Cambia tema">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
       </div>
     </div>
     <div class="filters-scroll" id="filtersBar"></div>
@@ -1104,8 +1151,13 @@
     }
 
     function hexToRgba(hex, alpha) {
-      const clean = hex.replace('#', '');
+      if (!hex || typeof hex !== 'string') return `rgba(148, 163, 184, ${alpha})`;
+      let clean = hex.trim().replace('#', '');
+      if (clean.length === 3) {
+        clean = clean.split('').map(ch => ch + ch).join('');
+      }
       const bigint = parseInt(clean, 16);
+      if (Number.isNaN(bigint)) return `rgba(148, 163, 184, ${alpha})`;
       const r = (bigint >> 16) & 255;
       const g = (bigint >> 8) & 255;
       const b = bigint & 255;
@@ -1134,10 +1186,12 @@
     }
 
     function updateSyncBadge(status, label) {
+      const btn = document.getElementById('syncStatusBtn');
       const dot = document.getElementById('syncDot');
       const lbl = document.getElementById('syncLabel');
       dot.className = 'sync-dot ' + (status || '');
       lbl.textContent = label;
+      btn.classList.toggle('is-live', status === 'online');
     }
 
     function mergeRemoteState(remote) {
@@ -1199,7 +1253,7 @@
 
     async function pullFromCloud(silent = true) {
       if (!syncConfig.apiKey || !syncConfig.binId) {
-        updateSyncBadge('', 'Locale');
+        updateSyncBadge('', 'Condividi');
         return;
       }
       if (isSyncing) return;
@@ -1235,7 +1289,7 @@
         pullFromCloud(true);
         pollTimer = setInterval(() => pullFromCloud(true), 6000);
       } else {
-        updateSyncBadge('', 'Locale');
+        updateSyncBadge('', 'Condividi');
       }
     }
 
@@ -1264,26 +1318,40 @@
     function getCardBackgroundStyle(item, effPrio) {
       if (effPrio === 'deferrable') return '';
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const alpha = isDark ? 0.36 : 0.34;
+      const alpha = isDark ? 0.38 : 0.36;
       const activeAllocs = item.allocations.filter(a => a.boughtQty < a.qty);
       const sourceAllocs = activeAllocs.length ? activeAllocs : item.allocations;
+
+      // Raccogli tutti i colori distinti delle categorie di questo ingrediente
       const colors = [];
       sourceAllocs.forEach(a => {
-        const c = getCategoryById(a.catId).color;
-        if (!colors.includes(c)) colors.push(c);
+        const cat = getCategoryById(a.catId);
+        if (cat && cat.color && !colors.includes(cat.color)) {
+          colors.push(cat.color);
+        }
       });
+
       if (!colors.length) return '';
       if (colors.length === 1) {
-        return `background: ${hexToRgba(colors[0], alpha)}; border-color: ${hexToRgba(colors[0], 0.78)};`;
+        const bg = hexToRgba(colors[0], alpha);
+        const bd = hexToRgba(colors[0], 0.85);
+        return `background-color: ${bg}; background-image: none; border-color: ${bd};`;
       }
+
+      // Divisione netta senza sfumature (hard-stop linear-gradient)
       const step = 100 / colors.length;
-      const stops = colors.map((col, idx) => {
-        const start = (idx * step).toFixed(2);
-        const end = ((idx + 1) * step).toFixed(2);
+      const stops = [];
+      colors.forEach((col, idx) => {
+        const startPct = (idx * step).toFixed(2);
+        const endPct = ((idx + 1) * step).toFixed(2);
         const rgba = hexToRgba(col, alpha);
-        return `${rgba} ${start}%, ${rgba} ${end}%`;
-      }).join(', ');
-      return `background: linear-gradient(115deg, ${stops}); border-color: ${hexToRgba(colors[0], 0.78)};`;
+        stops.push(`${rgba} ${startPct}%`);
+        stops.push(`${rgba} ${endPct}%`);
+      });
+
+      const gradientCss = `linear-gradient(115deg, ${stops.join(', ')})`;
+      const borderCss = hexToRgba(colors[0], 0.85);
+      return `background-color: transparent; background-image: ${gradientCss}; border-color: ${borderCss};`;
     }
 
     function addOrCondenseIngredient({ name, qty, unit, catName, priority }) {
