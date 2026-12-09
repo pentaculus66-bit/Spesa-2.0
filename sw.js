@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spesa-2-0-v1';
+const CACHE_NAME = 'spesa-2-0-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -31,7 +31,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Esclude dalla cache le chiamate di sincronizzazione JSONBin
   if (url.hostname.includes('jsonbin.io') || event.request.method !== 'GET') {
     return;
   }

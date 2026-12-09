@@ -39,7 +39,6 @@
       --dock-bg: rgba(246, 248, 245, 0.92);
       --shadow-sm: 0 2px 8px rgba(0,0,0,0.06);
       --shadow-lg: 0 10px 28px rgba(0,0,0,0.16);
-      --sat-alpha: 0.34;
     }
 
     [data-theme="dark"] {
@@ -69,7 +68,6 @@
       --dock-bg: rgba(18, 21, 18, 0.92);
       --shadow-sm: 0 2px 10px rgba(0,0,0,0.5);
       --shadow-lg: 0 12px 32px rgba(0,0,0,0.75);
-      --sat-alpha: 0.36;
     }
 
     * {
@@ -221,18 +219,6 @@
       gap: 10px;
       max-width: 640px;
       margin: 0 auto;
-    }
-
-    .section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.74rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--on-surface-variant);
-      padding: 6px 4px 0;
     }
 
     /* Item Card (Pill) */
@@ -665,7 +651,7 @@
       border-color: var(--primary);
     }
 
-    /* Unit Chips Grid (No native Android dropdown overlap!) */
+    /* Unit Chips Grid */
     .unit-chips-wrap {
       display: flex;
       flex-wrap: wrap;
@@ -853,8 +839,6 @@
         <h2 class="sheet-title" id="itemModalTitle">Aggiungi prodotto</h2>
       </div>
       <form id="itemForm" class="sheet-body">
-        <input type="hidden" id="editItemId" />
-        <input type="hidden" id="editAllocId" />
         <div>
           <label class="field-label" for="itemNameInput">Ingrediente / Prodotto</label>
           <input class="text-input" id="itemNameInput" type="text" placeholder="Es. Farina 00, Uova, Latte..." required autocomplete="off" />
@@ -981,14 +965,14 @@
 
   <script>
     const PASTEL_PALETTE = [
-      '#fda4af', // rosa pastello
-      '#fdba74', // pesca pastello
-      '#fde047', // giallo pastello
-      '#86efac', // menta pastello
-      '#7dd3fc', // azzurro pastello
-      '#c4b5fd', // lavanda pastello
-      '#f9a8d4', // magenta tenue
-      '#5eead4'  // acqua pastello
+      '#fda4af',
+      '#fdba74',
+      '#fde047',
+      '#86efac',
+      '#7dd3fc',
+      '#c4b5fd',
+      '#f9a8d4',
+      '#5eead4'
     ];
 
     const UNITS_LIST = ['pz', 'pacchi', 'g', 'kg', 'ml', 'cl', 'dl', 'l', 'cucchiai', 'bustine', 'bottiglie', 'lattine', 'vasetti'];
@@ -1045,7 +1029,7 @@
     };
 
     let syncConfig = { apiKey: '', binId: '' };
-    let activeFilter = 'ALL'; // 'ALL' | 'URGENT' | catId
+    let activeFilter = 'ALL';
     let expandedIds = new Set();
     let selectedUnit = 'pz';
     let selectedPrio = 'imminent';
@@ -1054,14 +1038,10 @@
     let pollTimer = null;
     let isSyncing = false;
 
-    // Helpers
     const uid = (prefix = 'id') => prefix + '_' + Math.random().toString(36).slice(2, 9);
 
     function normalizeIngredientName(raw) {
-      let s = raw.trim().toLowerCase();
-      // Rimuove spazi multipli
-      s = s.replace(/\s+/g, ' ');
-      // Normalizzazione leggera singolare/plurale per ingredienti comuni
+      let s = raw.trim().toLowerCase().replace(/\s+/g, ' ');
       if (s === 'uovo') s = 'uova';
       if (s === 'limoni') s = 'limone';
       if (s === 'mele') s = 'mela';
@@ -1140,7 +1120,6 @@
       t._timer = setTimeout(() => t.classList.remove('show'), 2400);
     }
 
-    // Persistence & JSONBin Sync
     function loadLocal() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1163,13 +1142,11 @@
 
     function mergeRemoteState(remote) {
       if (!remote || !Array.isArray(remote.items)) return;
-      // Merge categories
       const catMap = new Map();
       (remote.categories || []).forEach(c => catMap.set(c.id, c));
       state.categories.forEach(c => { if (!catMap.has(c.id)) catMap.set(c.id, c); });
       state.categories = Array.from(catMap.values());
 
-      // Merge items by id keeping latest updatedAt
       const itemMap = new Map();
       remote.items.forEach(it => itemMap.set(it.id, it));
       state.items.forEach(localIt => {
@@ -1188,7 +1165,6 @@
       isSyncing = true;
       updateSyncBadge('syncing', 'Salvo...');
       try {
-        // Pull first to avoid overwriting spouse's last-second change
         const getRes = await fetch(`https://api.jsonbin.io/v3/b/${syncConfig.binId}/latest`, {
           headers: { 'X-Master-Key': syncConfig.apiKey, 'X-Access-Key': syncConfig.apiKey }
         });
@@ -1263,7 +1239,6 @@
       }
     }
 
-    // Category Management
     function getOrCreateCategory(name, preferredColor) {
       const trimmed = (name || '').trim() || 'Generale';
       const existing = state.categories.find(c => c.name.toLowerCase() === trimmed.toLowerCase());
@@ -1278,7 +1253,6 @@
       return state.categories.find(c => c.id === id) || { id, name: 'Altro', color: '#cbd5e1' };
     }
 
-    // Priority & Aggregation Logic
     function getEffectivePriority(item) {
       const activeAllocs = item.allocations.filter(a => a.boughtQty < a.qty);
       const list = activeAllocs.length ? activeAllocs : item.allocations;
@@ -1302,7 +1276,6 @@
       if (colors.length === 1) {
         return `background: ${hexToRgba(colors[0], alpha)}; border-color: ${hexToRgba(colors[0], 0.78)};`;
       }
-      // Hard stops (divisione netta senza sfumatura)
       const step = 100 / colors.length;
       const stops = colors.map((col, idx) => {
         const start = (idx * step).toFixed(2);
@@ -1320,20 +1293,17 @@
       const numQty = Math.max(0.01, parseFloat(qty) || 1);
       const cat = getOrCreateCategory(catName);
 
-      // Cerca ingrediente esistente compatibile
       let existing = state.items.find(it =>
         normalizeIngredientName(it.name) === normName &&
         canConvertUnits(normalizeUnit(it.unit), normUnit)
       );
 
       if (existing) {
-        const baseExisting = toBaseUnit(1, normalizeUnit(existing.unit));
         const baseIncoming = toBaseUnit(numQty, normUnit);
         let finalUnit = existing.unit;
         let finalIncomingQty = numQty;
 
         if (normalizeUnit(existing.unit) !== normUnit) {
-          // Converti tutto all'unità base comune (g o ml)
           existing.allocations.forEach(al => {
             const conv = toBaseUnit(al.qty, normalizeUnit(existing.unit));
             const convBought = toBaseUnit(al.boughtQty, normalizeUnit(existing.unit));
@@ -1345,7 +1315,6 @@
           existing.unit = finalUnit;
         }
 
-        // Se esiste già un'allocazione per la stessa categoria con stessa priorità, somma
         const sameCatAlloc = existing.allocations.find(a => a.catId === cat.id && a.priority === priority);
         if (sameCatAlloc) {
           sameCatAlloc.qty = Math.round((sameCatAlloc.qty + finalIncomingQty) * 100) / 100;
@@ -1378,7 +1347,6 @@
       }
     }
 
-    // Rendering
     function renderFilters() {
       const bar = document.getElementById('filtersBar');
       const chips = [
@@ -1406,7 +1374,6 @@
     function renderList() {
       const container = document.getElementById('mainList');
 
-      // Filtra
       let visibleItems = state.items.filter(item => {
         if (activeFilter === 'ALL') return true;
         if (activeFilter === 'URGENT') return getEffectivePriority(item) === 'urgent';
@@ -1423,7 +1390,6 @@
         return;
       }
 
-      // Ordina: non completati prima, poi urgent > imminent > deferrable
       const prioRank = { urgent: 0, imminent: 1, deferrable: 2 };
       visibleItems.sort((a, b) => {
         const aTotal = a.allocations.reduce((s, x) => s + x.qty, 0);
@@ -1459,7 +1425,6 @@
 
         const inlineBg = getCardBackgroundStyle(item, effPrio);
 
-        // Riepilogo categorie
         const catPillsHtml = item.allocations.map(al => {
           const cat = getCategoryById(al.catId);
           const alDone = al.boughtQty >= al.qty;
@@ -1469,7 +1434,6 @@
           </span>`;
         }).join('');
 
-        // Nota mancanza parziale
         let partialHtml = '';
         if (isPartial) {
           const missingParts = item.allocations
@@ -1478,7 +1442,6 @@
           partialHtml = `<div class="partial-note">⚠️ Presi ${formatQtyUnit(boughtQty, item.unit)} su ${formatQtyUnit(totalQty, item.unit)} · manca ${missingParts.join(', ')}</div>`;
         }
 
-        // Dettaglio espandibile per singola categoria
         const allocRowsHtml = item.allocations.map(al => {
           const cat = getCategoryById(al.catId);
           const prioIcon = al.priority === 'urgent' ? '🔴' : (al.priority === 'deferrable' ? '⚪' : '🔵');
@@ -1528,7 +1491,6 @@
         `;
       }).join('');
 
-      // Bind card interactions
       container.querySelectorAll('[data-toggle-check]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1601,7 +1563,6 @@
       renderList();
     }
 
-    // Modal Helpers & Draggable Handle
     function openModal(id) {
       const el = document.getElementById(id);
       if (!el) return;
@@ -1654,7 +1615,6 @@
       });
     }
 
-    // Add Item Modal Setup
     function renderUnitChips() {
       const wrap = document.getElementById('unitChipsWrap');
       const customInput = document.getElementById('customUnitInput');
@@ -1718,7 +1678,6 @@
       }
     }
 
-    // Categories Modal Setup
     function renderCatsModal() {
       const swatches = document.getElementById('newCatSwatches');
       swatches.innerHTML = PASTEL_PALETTE.map(col => `
@@ -1762,20 +1721,16 @@
       });
     }
 
-    // Parser for Recipe Import
     function parseAndImportLines(rawText, catName, priority) {
-      const lines = rawText.split(/?
-/).map(l => l.trim()).filter(Boolean);
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       if (!lines.length) return 0;
       const targetCatName = (catName || '').trim() || `Ricetta ${state.categories.length + 1}`;
       let count = 0;
 
       lines.forEach(line => {
-        // Rimuove eventuali punti elenco iniziali (-, *, •, 1.)
         let clean = line.replace(/^[-*•\d.)]+\s*/, '').trim();
         if (!clean) return;
 
-        // Cerca pattern: "250 g farina 00" oppure "3 uova" oppure "farina 250g"
         const matchStart = clean.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|gr|ml|cl|dl|l|pz|pacchi|pacco|bustine|bustina|cucchiai|cucchiaio|bottiglie|bottiglia|lattine|lattina|vasetti|vasetto)?\s+(.+)$/i);
         if (matchStart) {
           const qty = parseFloat(matchStart[1].replace(',', '.'));
@@ -1792,7 +1747,6 @@
       return count;
     }
 
-    // Event Listeners
     document.getElementById('openAddFab').addEventListener('click', () => openAddModal());
 
     document.getElementById('openCatsBtn').addEventListener('click', () => {
@@ -1900,7 +1854,6 @@
       }
     });
 
-    // Sync Modal Actions
     document.getElementById('createBinBtn').addEventListener('click', async () => {
       const apiKey = document.getElementById('apiKeyInput').value.trim();
       if (!apiKey) {
@@ -1950,13 +1903,11 @@
       showToast('Configurazione sync salvata');
     });
 
-    // Init
     loadLocal();
     setupSheetDrag();
     renderAll();
     startPolling();
 
-    // Register Service Worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js')
