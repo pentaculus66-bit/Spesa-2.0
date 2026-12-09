@@ -262,14 +262,28 @@
       transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.2s ease;
     }
 
+    /* Real DOM background layer for hard-stop category splits */
+    .card-bg-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: row;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .card-bg-slice {
+      flex: 1 1 0%;
+      height: 100%;
+    }
+
     .item-card.is-urgent {
       border: 2.5px solid var(--urgent-border) !important;
       box-shadow: 0 4px 16px var(--urgent-shadow) !important;
     }
 
     .item-card.is-deferrable {
-      background: var(--deferrable-bg) !important;
-      background-image: none !important;
+      background-color: var(--deferrable-bg) !important;
       border: 2px solid var(--deferrable-border) !important;
       color: var(--deferrable-fg);
     }
@@ -279,6 +293,8 @@
     }
 
     .item-main-row {
+      position: relative;
+      z-index: 1;
       display: flex;
       align-items: center;
       gap: 11px;
@@ -377,12 +393,12 @@
       border-radius: 999px;
       font-size: 0.72rem;
       font-weight: 700;
-      background: rgba(255,255,255,0.62);
+      background: rgba(255,255,255,0.68);
       color: #111827;
       border: 1px solid rgba(0,0,0,0.12);
     }
     [data-theme="dark"] .cat-pill {
-      background: rgba(0,0,0,0.52);
+      background: rgba(0,0,0,0.58);
       color: #f3f4f6;
       border-color: rgba(255,255,255,0.18);
     }
@@ -404,7 +420,7 @@
     .qty-badge {
       padding: 6px 10px;
       border-radius: 14px;
-      background: rgba(255,255,255,0.65);
+      background: rgba(255,255,255,0.72);
       color: #111827;
       font-size: 0.86rem;
       font-weight: 800;
@@ -413,20 +429,22 @@
       border: 1px solid rgba(0,0,0,0.1);
     }
     [data-theme="dark"] .qty-badge {
-      background: rgba(0,0,0,0.52);
+      background: rgba(0,0,0,0.58);
       color: #f8fafc;
       border-color: rgba(255,255,255,0.16);
     }
 
     /* Expandable Drawer inside Card */
     .item-drawer {
+      position: relative;
+      z-index: 1;
       display: none;
       padding: 10px 13px 13px;
       border-top: 1px dashed rgba(128,128,128,0.35);
-      background: rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.34);
     }
     [data-theme="dark"] .item-drawer {
-      background: rgba(0,0,0,0.34);
+      background: rgba(0,0,0,0.40);
     }
     .item-card.expanded .item-drawer {
       display: block;
@@ -1315,14 +1333,9 @@
       return 'deferrable';
     }
 
-    function getCardBackgroundStyle(item, effPrio) {
-      if (effPrio === 'deferrable') return '';
-      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const alpha = isDark ? 0.38 : 0.36;
+    function getItemCategoryColors(item) {
       const activeAllocs = item.allocations.filter(a => a.boughtQty < a.qty);
       const sourceAllocs = activeAllocs.length ? activeAllocs : item.allocations;
-
-      // Raccogli tutti i colori distinti delle categorie di questo ingrediente
       const colors = [];
       sourceAllocs.forEach(a => {
         const cat = getCategoryById(a.catId);
@@ -1330,28 +1343,20 @@
           colors.push(cat.color);
         }
       });
+      return colors;
+    }
 
+    function renderCardBackgroundLayer(item, effPrio) {
+      if (effPrio === 'deferrable') return '';
+      const colors = getItemCategoryColors(item);
       if (!colors.length) return '';
-      if (colors.length === 1) {
-        const bg = hexToRgba(colors[0], alpha);
-        const bd = hexToRgba(colors[0], 0.85);
-        return `background-color: ${bg}; background-image: none; border-color: ${bd};`;
-      }
-
-      // Divisione netta senza sfumature (hard-stop linear-gradient)
-      const step = 100 / colors.length;
-      const stops = [];
-      colors.forEach((col, idx) => {
-        const startPct = (idx * step).toFixed(2);
-        const endPct = ((idx + 1) * step).toFixed(2);
-        const rgba = hexToRgba(col, alpha);
-        stops.push(`${rgba} ${startPct}%`);
-        stops.push(`${rgba} ${endPct}%`);
-      });
-
-      const gradientCss = `linear-gradient(115deg, ${stops.join(', ')})`;
-      const borderCss = hexToRgba(colors[0], 0.85);
-      return `background-color: transparent; background-image: ${gradientCss}; border-color: ${borderCss};`;
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const alpha = isDark ? 0.42 : 0.38;
+      const slices = colors.map(col => {
+        const bg = hexToRgba(col, alpha);
+        return `<div class="card-bg-slice" style="background-color:${bg};"></div>`;
+      }).join('');
+      return `<div class="card-bg-layer" aria-hidden="true">${slices}</div>`;
     }
 
     function addOrCondenseIngredient({ name, qty, unit, catName, priority }) {
@@ -1491,7 +1496,11 @@
           isExpanded ? 'expanded' : ''
         ].filter(Boolean).join(' ');
 
-        const inlineBg = getCardBackgroundStyle(item, effPrio);
+        const colors = getItemCategoryColors(item);
+        const borderInline = (effPrio !== 'deferrable' && colors.length)
+          ? `border-color: ${hexToRgba(colors[0], 0.85)};`
+          : '';
+        const bgLayerHtml = renderCardBackgroundLayer(item, effPrio);
 
         const catPillsHtml = item.allocations.map(al => {
           const cat = getCategoryById(al.catId);
@@ -1529,7 +1538,8 @@
         }).join('');
 
         return `
-          <article class="${cardClasses}" style="${inlineBg}" data-item-id="${item.id}">
+          <article class="${cardClasses}" style="${borderInline}" data-item-id="${item.id}">
+            ${bgLayerHtml}
             <div class="item-main-row" data-toggle-expand="${item.id}">
               <button type="button" class="check-circle ${isDone ? 'checked' : (isPartial ? 'partial' : '')}" data-toggle-check="${item.id}" aria-label="Spunta ${item.name}">
                 ${isDone ? '✓' : (isPartial ? '½' : '')}
