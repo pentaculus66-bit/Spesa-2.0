@@ -1,0 +1,1968 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Spesa 2.0 — Lista Smart</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#73c26f">
+  <style>
+    :root {
+      --bg: #f6f8f5;
+      --surface: #ffffff;
+      --surface-variant: #eef2ec;
+      --surface-container: #e6ece4;
+      --on-surface: #181d18;
+      --on-surface-variant: #444c44;
+      --outline: #c2cbc1;
+      --primary: #3b6939;
+      --on-primary: #ffffff;
+      --primary-container: #bcf0b4;
+      --on-primary-container: #002105;
+      --secondary-container: #d5e8cf;
+      --on-secondary-container: #101f10;
+      --tertiary-container: #bcebf0;
+      --on-tertiary-container: #001f23;
+      --urgent-border: #dc2626;
+      --urgent-shadow: rgba(220, 38, 38, 0.25);
+      --urgent-badge-bg: #fee2e2;
+      --urgent-badge-fg: #991b1b;
+      --deferrable-bg: #e2e8f0;
+      --deferrable-border: #94a3b8;
+      --deferrable-fg: #334155;
+      --sheet-bg: #ffffff;
+      --dock-bg: rgba(246, 248, 245, 0.92);
+      --shadow-sm: 0 2px 8px rgba(0,0,0,0.06);
+      --shadow-lg: 0 10px 28px rgba(0,0,0,0.16);
+      --sat-alpha: 0.34;
+    }
+
+    [data-theme="dark"] {
+      --bg: #000000;
+      --surface: #121512;
+      --surface-variant: #1c211c;
+      --surface-container: #242a24;
+      --on-surface: #e4eae3;
+      --on-surface-variant: #b8c2b7;
+      --outline: #3f493f;
+      --primary: #a1d39a;
+      --on-primary: #0a390f;
+      --primary-container: #235024;
+      --on-primary-container: #bcf0b4;
+      --secondary-container: #2c3f2a;
+      --on-secondary-container: #d5e8cf;
+      --tertiary-container: #1f4d52;
+      --on-tertiary-container: #bcebf0;
+      --urgent-border: #ef4444;
+      --urgent-shadow: rgba(239, 68, 68, 0.36);
+      --urgent-badge-bg: #450a0a;
+      --urgent-badge-fg: #fecaca;
+      --deferrable-bg: #232832;
+      --deferrable-border: #475569;
+      --deferrable-fg: #cbd5e1;
+      --sheet-bg: #141714;
+      --dock-bg: rgba(18, 21, 18, 0.92);
+      --shadow-sm: 0 2px 10px rgba(0,0,0,0.5);
+      --shadow-lg: 0 12px 32px rgba(0,0,0,0.75);
+      --sat-alpha: 0.36;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--on-surface);
+      min-height: 100dvh;
+      overscroll-behavior-y: contain;
+    }
+
+    /* Top App Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg);
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 8px;
+      border-bottom: 1px solid var(--outline);
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      object-fit: cover;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--outline);
+      background: var(--surface-variant);
+      color: var(--on-surface);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .sync-dot.online { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+    .sync-dot.syncing { background: #f59e0b; }
+    .sync-dot.error { background: #ef4444; }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid var(--outline);
+      background: var(--surface-variant);
+      color: var(--on-surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    /* Filter Chips Bar */
+    .filters-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 0 2px;
+      scrollbar-width: none;
+    }
+    .filters-scroll::-webkit-scrollbar { display: none; }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      color: var(--on-surface-variant);
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .filter-chip:active { transform: scale(0.96); }
+    .filter-chip.active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    .cat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Main List Container */
+    .main-list {
+      padding: 12px 12px calc(168px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      padding: 6px 4px 0;
+    }
+
+    /* Item Card (Pill) */
+    .item-card {
+      position: relative;
+      border-radius: 22px;
+      border: 1.5px solid var(--outline);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .item-card.is-urgent {
+      border: 2.5px solid var(--urgent-border) !important;
+      box-shadow: 0 4px 16px var(--urgent-shadow) !important;
+    }
+
+    .item-card.is-deferrable {
+      background: var(--deferrable-bg) !important;
+      border: 2px solid var(--deferrable-border) !important;
+      color: var(--deferrable-fg);
+    }
+
+    .item-card.is-completed {
+      opacity: 0.56;
+    }
+
+    .item-main-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 12px 13px;
+      cursor: pointer;
+    }
+
+    /* Check Circle */
+    .check-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2.2px solid var(--on-surface);
+      background: rgba(255,255,255,0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: var(--on-primary);
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .check-circle:active { transform: scale(0.9); }
+    .check-circle.checked {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .check-circle.partial {
+      border-style: dashed;
+      background: rgba(245, 158, 11, 0.25);
+      color: var(--on-surface);
+    }
+
+    .item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-title-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .item-name {
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .item-card.is-completed .item-name {
+      text-decoration: line-through;
+    }
+
+    .urgent-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--urgent-badge-bg);
+      color: var(--urgent-badge-fg);
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .defer-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(100, 116, 139, 0.24);
+      color: var(--deferrable-fg);
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    .item-sub {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 5px;
+    }
+
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(255,255,255,0.52);
+      color: #111827;
+      border: 1px solid rgba(0,0,0,0.12);
+    }
+    [data-theme="dark"] .cat-pill {
+      background: rgba(0,0,0,0.45);
+      color: #f3f4f6;
+      border-color: rgba(255,255,255,0.16);
+    }
+    .cat-pill.done {
+      opacity: 0.45;
+      text-decoration: line-through;
+    }
+
+    .partial-note {
+      font-size: 0.73rem;
+      font-weight: 800;
+      color: #b45309;
+      margin-top: 4px;
+    }
+    [data-theme="dark"] .partial-note {
+      color: #fbbf24;
+    }
+
+    .qty-badge {
+      padding: 6px 10px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.58);
+      color: #111827;
+      font-size: 0.86rem;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+    [data-theme="dark"] .qty-badge {
+      background: rgba(0,0,0,0.48);
+      color: #f8fafc;
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    /* Expandable Drawer inside Card */
+    .item-drawer {
+      display: none;
+      padding: 10px 13px 13px;
+      border-top: 1px dashed rgba(128,128,128,0.35);
+      background: rgba(255,255,255,0.28);
+    }
+    [data-theme="dark"] .item-drawer {
+      background: rgba(0,0,0,0.32);
+    }
+    .item-card.expanded .item-drawer {
+      display: block;
+    }
+
+    .alloc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(128,128,128,0.16);
+    }
+    .alloc-row:last-of-type { border-bottom: none; }
+
+    .alloc-info {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .alloc-label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .step-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      color: var(--on-surface);
+      font-size: 1rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .step-val {
+      font-size: 0.8rem;
+      font-weight: 800;
+      min-width: 54px;
+      text-align: center;
+    }
+
+    .drawer-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .mini-action-btn {
+      padding: 6px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      color: var(--on-surface);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-action-btn.danger {
+      color: #ef4444;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    /* Floating FAB '+' raised above dock */
+    .fab-add {
+      position: fixed;
+      right: 18px;
+      bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      z-index: 45;
+      width: 60px;
+      height: 60px;
+      border-radius: 22px;
+      border: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-size: 2rem;
+      font-weight: 500;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(59, 105, 57, 0.42);
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+    }
+    .fab-add:active { transform: scale(0.92); }
+
+    /* Material 3 Expressive Bottom Dock (Only Categorie & Importa) */
+    .bottom-dock-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      z-index: 40;
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+      pointer-events: none;
+    }
+
+    .bottom-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 999px;
+      background: var(--dock-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid var(--outline);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .dock-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: 999px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: transform 0.15s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+    }
+    .dock-btn:active { transform: scale(0.95); }
+
+    .dock-btn.cats {
+      background: var(--secondary-container);
+      color: var(--on-secondary-container);
+    }
+
+    .dock-btn.imp {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+
+    /* Bottom Sheets (Modals) with Draggable Handle */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.62);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bottom-sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90dvh;
+      background: var(--sheet-bg);
+      color: var(--on-surface);
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+      border-top: 1.5px solid var(--outline);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      transform: translateY(100%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+    .modal-backdrop.open .bottom-sheet {
+      transform: translateY(0);
+    }
+
+    .sheet-handle-zone {
+      padding: 12px 16px 6px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .sheet-handle {
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--outline);
+      margin: 0 auto 10px;
+    }
+
+    .sheet-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin: 0;
+      padding: 0 4px;
+    }
+
+    .sheet-body {
+      padding: 8px 18px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      margin-bottom: 6px;
+    }
+
+    .text-input, .textarea-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1.5px solid var(--outline);
+      background: var(--surface-variant);
+      color: var(--on-surface);
+      font-size: 0.96rem;
+      font-weight: 600;
+      outline: none;
+    }
+    .text-input:focus, .textarea-input:focus {
+      border-color: var(--primary);
+    }
+
+    /* Unit Chips Grid (No native Android dropdown overlap!) */
+    .unit-chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .unit-chip {
+      padding: 7px 11px;
+      border-radius: 12px;
+      border: 1.5px solid var(--outline);
+      background: var(--surface-variant);
+      color: var(--on-surface);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .unit-chip.active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    /* Priority Selector Grid */
+    .prio-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .prio-btn {
+      padding: 10px 6px;
+      border-radius: 14px;
+      border: 1.5px solid var(--outline);
+      background: var(--surface-variant);
+      color: var(--on-surface);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .prio-btn.active.urgent {
+      background: var(--urgent-badge-bg);
+      color: var(--urgent-badge-fg);
+      border-color: var(--urgent-border);
+    }
+    .prio-btn.active.imminent {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+    .prio-btn.active.deferrable {
+      background: var(--deferrable-bg);
+      color: var(--deferrable-fg);
+      border-color: var(--deferrable-border);
+    }
+
+    .sheet-footer {
+      display: flex;
+      gap: 10px;
+      padding: 8px 18px 0;
+    }
+
+    .btn-secondary, .btn-primary {
+      flex: 1;
+      padding: 13px 16px;
+      border-radius: 16px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-secondary {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Category Palette Swatches */
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .swatch.active {
+      border-color: var(--on-surface);
+      transform: scale(1.12);
+    }
+
+    .cat-manage-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: var(--surface-variant);
+      margin-bottom: 6px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--on-surface-variant);
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(68px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      z-index: 200;
+      background: var(--on-surface);
+      color: var(--bg);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: var(--shadow-lg);
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <img src="./icon-192.png" alt="Spesa 2.0" class="brand-icon" onerror="this.style.display='none'">
+        <span class="brand-title">Spesa 2.0</span>
+      </div>
+      <div class="top-actions">
+        <button class="sync-pill" id="syncStatusBtn" type="button" title="Configura sincronizzazione Bin + Key">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncLabel">Locale</span>
+        </button>
+        <button class="icon-btn" id="manualSyncBtn" type="button" title="Aggiorna ora">🔄</button>
+        <button class="icon-btn" id="themeToggleBtn" type="button" title="Cambia tema">🌓</button>
+      </div>
+    </div>
+    <div class="filters-scroll" id="filtersBar"></div>
+  </header>
+
+  <!-- Shopping List -->
+  <main class="main-list" id="mainList"></main>
+
+  <!-- Raised Floating '+' Button -->
+  <button class="fab-add" id="openAddFab" type="button" aria-label="Aggiungi prodotto">+</button>
+
+  <!-- Material 3 Expressive Bottom Dock -->
+  <div class="bottom-dock-wrap">
+    <nav class="bottom-dock" aria-label="Azioni principali">
+      <button class="dock-btn cats" id="openCatsBtn" type="button">🎨 Categorie</button>
+      <button class="dock-btn imp" id="openImportBtn" type="button">📋 Importa</button>
+    </nav>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- 1. Modal Add / Edit Product -->
+  <div class="modal-backdrop" id="itemModal">
+    <div class="bottom-sheet" data-sheet="itemModal">
+      <div class="sheet-handle-zone">
+        <div class="sheet-handle"></div>
+        <h2 class="sheet-title" id="itemModalTitle">Aggiungi prodotto</h2>
+      </div>
+      <form id="itemForm" class="sheet-body">
+        <input type="hidden" id="editItemId" />
+        <input type="hidden" id="editAllocId" />
+        <div>
+          <label class="field-label" for="itemNameInput">Ingrediente / Prodotto</label>
+          <input class="text-input" id="itemNameInput" type="text" placeholder="Es. Farina 00, Uova, Latte..." required autocomplete="off" />
+        </div>
+        <div>
+          <label class="field-label" for="itemQtyInput">Quantità</label>
+          <input class="text-input" id="itemQtyInput" type="number" step="any" min="0.01" value="1" required />
+        </div>
+        <div>
+          <label class="field-label">Unità di misura</label>
+          <div class="unit-chips-wrap" id="unitChipsWrap"></div>
+          <input class="text-input" id="customUnitInput" type="text" placeholder="Scrivi unità personalizzata (es. mazzi, fette...)" style="display:none; margin-top:8px;" />
+        </div>
+        <div>
+          <label class="field-label" for="itemCatInput">Categoria (Ricetta / Uso)</label>
+          <input class="text-input" id="itemCatInput" type="text" placeholder="Es. Torta, Cookies, Spezzatino..." autocomplete="off" />
+          <div class="unit-chips-wrap" id="quickCatChips" style="margin-top:7px;"></div>
+        </div>
+        <div>
+          <label class="field-label">Livello di priorità</label>
+          <div class="prio-grid" id="prioGrid">
+            <button type="button" class="prio-btn urgent" data-prio="urgent">🔴 Urgentissimo</button>
+            <button type="button" class="prio-btn imminent active" data-prio="imminent">🔵 Imminente</button>
+            <button type="button" class="prio-btn deferrable" data-prio="deferrable">⚪ Differibile</button>
+          </div>
+        </div>
+        <div class="sheet-footer" style="padding: 4px 0 0;">
+          <button type="button" class="btn-secondary" data-close="itemModal">Annulla</button>
+          <button type="submit" class="btn-primary" id="saveItemBtn">Aggiungi alla lista</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Modal Categories -->
+  <div class="modal-backdrop" id="catsModal">
+    <div class="bottom-sheet" data-sheet="catsModal">
+      <div class="sheet-handle-zone">
+        <div class="sheet-handle"></div>
+        <h2 class="sheet-title">Gestione Categorie Pastello</h2>
+      </div>
+      <div class="sheet-body">
+        <div>
+          <label class="field-label" for="newCatName">Nuova categoria</label>
+          <div style="display:flex; gap:8px;">
+            <input class="text-input" id="newCatName" type="text" placeholder="Es. Spezzatino, Colazione..." />
+            <button type="button" class="btn-primary" id="addCatBtn" style="flex:0 0 auto; padding:0 16px;">Crea</button>
+          </div>
+          <div class="swatch-row" id="newCatSwatches" style="margin-top:10px;"></div>
+        </div>
+        <div>
+          <label class="field-label">Categorie attive (rinomina o cambia colore)</label>
+          <div id="catsManageList"></div>
+        </div>
+      </div>
+      <div class="sheet-footer">
+        <button type="button" class="btn-primary" data-close="catsModal">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Modal Import Recipe / List -->
+  <div class="modal-backdrop" id="importModal">
+    <div class="bottom-sheet" data-sheet="importModal">
+      <div class="sheet-handle-zone">
+        <div class="sheet-handle"></div>
+        <h2 class="sheet-title">Importa lista ingredienti</h2>
+      </div>
+      <div class="sheet-body">
+        <div>
+          <label class="field-label" for="importCatName">Assegna a categoria (definibile anche dopo)</label>
+          <input class="text-input" id="importCatName" type="text" placeholder="Es. Torta di mele (lascia vuoto per nome auto)" />
+        </div>
+        <div>
+          <label class="field-label">Priorità predefinita</label>
+          <div class="prio-grid" id="importPrioGrid">
+            <button type="button" class="prio-btn urgent" data-prio="urgent">🔴 Urgentissimo</button>
+            <button type="button" class="prio-btn imminent active" data-prio="imminent">🔵 Imminente</button>
+            <button type="button" class="prio-btn deferrable" data-prio="deferrable">⚪ Differibile</button>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="importTextArea">Incolla gli ingredienti (uno per riga)</label>
+          <textarea class="textarea-input" id="importTextArea" rows="6" placeholder="Es.&#10;250 g farina 00&#10;3 uova&#10;150 g zucchero&#10;1 bustina lievito&#10;100 ml latte"></textarea>
+        </div>
+      </div>
+      <div class="sheet-footer">
+        <button type="button" class="btn-secondary" data-close="importModal">Annulla</button>
+        <button type="button" class="btn-primary" id="runImportBtn">Importa e condensa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Modal JSONBin Sync -->
+  <div class="modal-backdrop" id="syncModal">
+    <div class="bottom-sheet" data-sheet="syncModal">
+      <div class="sheet-handle-zone">
+        <div class="sheet-handle"></div>
+        <h2 class="sheet-title">Condivisione Live (Bin + Key)</h2>
+      </div>
+      <div class="sheet-body">
+        <p style="margin:0; font-size:0.84rem; color:var(--on-surface-variant); line-height:1.4;">
+          Inserisci la stessa <strong>Master/Access Key</strong> e lo stesso <strong>Bin ID</strong> di JSONBin.io su entrambi gli smartphone per sincronizzare spunte e aggiunte in tempo reale.
+        </p>
+        <div>
+          <label class="field-label" for="apiKeyInput">JSONBin API Key (X-Master-Key / X-Access-Key)</label>
+          <input class="text-input" id="apiKeyInput" type="password" placeholder="$2a$10$..." />
+        </div>
+        <div>
+          <label class="field-label" for="binIdInput">Bin ID Condiviso</label>
+          <input class="text-input" id="binIdInput" type="text" placeholder="Es. 675a8f9b..." />
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-secondary" id="createBinBtn" style="font-size:0.82rem;">✨ Crea nuovo Bin condiviso</button>
+          <button type="button" class="btn-secondary" id="copyBinBtn" style="font-size:0.82rem;">📋 Copia Bin ID</button>
+        </div>
+      </div>
+      <div class="sheet-footer">
+        <button type="button" class="btn-secondary" data-close="syncModal">Chiudi</button>
+        <button type="button" class="btn-primary" id="saveSyncBtn">Salva e Sincronizza</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PASTEL_PALETTE = [
+      '#fda4af', // rosa pastello
+      '#fdba74', // pesca pastello
+      '#fde047', // giallo pastello
+      '#86efac', // menta pastello
+      '#7dd3fc', // azzurro pastello
+      '#c4b5fd', // lavanda pastello
+      '#f9a8d4', // magenta tenue
+      '#5eead4'  // acqua pastello
+    ];
+
+    const UNITS_LIST = ['pz', 'pacchi', 'g', 'kg', 'ml', 'cl', 'dl', 'l', 'cucchiai', 'bustine', 'bottiglie', 'lattine', 'vasetti'];
+
+    const STORAGE_KEY = 'spesa_2_0_state_v1';
+    const SYNC_CFG_KEY = 'spesa_2_0_sync_v1';
+
+    let state = {
+      categories: [
+        { id: 'cat_torta', name: 'Torta', color: '#fda4af' },
+        { id: 'cat_cookies', name: 'Cookies', color: '#fdba74' },
+        { id: 'cat_dispensa', name: 'Dispensa', color: '#7dd3fc' }
+      ],
+      items: [
+        {
+          id: 'item_farina',
+          name: 'Farina 00',
+          unit: 'pacchi',
+          updatedAt: Date.now(),
+          allocations: [
+            { id: 'al_1', catId: 'cat_torta', qty: 2, boughtQty: 0, priority: 'imminent' },
+            { id: 'al_2', catId: 'cat_cookies', qty: 2, boughtQty: 0, priority: 'imminent' }
+          ]
+        },
+        {
+          id: 'item_uova',
+          name: 'Uova',
+          unit: 'pz',
+          updatedAt: Date.now(),
+          allocations: [
+            { id: 'al_3', catId: 'cat_torta', qty: 4, boughtQty: 0, priority: 'imminent' },
+            { id: 'al_4', catId: 'cat_cookies', qty: 2, boughtQty: 0, priority: 'imminent' }
+          ]
+        },
+        {
+          id: 'item_latte',
+          name: 'Latte intero',
+          unit: 'l',
+          updatedAt: Date.now(),
+          allocations: [
+            { id: 'al_5', catId: 'cat_dispensa', qty: 1, boughtQty: 0, priority: 'urgent' }
+          ]
+        },
+        {
+          id: 'item_lievito',
+          name: 'Lievito per dolci',
+          unit: 'bustine',
+          updatedAt: Date.now(),
+          allocations: [
+            { id: 'al_6', catId: 'cat_torta', qty: 2, boughtQty: 0, priority: 'deferrable' }
+          ]
+        }
+      ]
+    };
+
+    let syncConfig = { apiKey: '', binId: '' };
+    let activeFilter = 'ALL'; // 'ALL' | 'URGENT' | catId
+    let expandedIds = new Set();
+    let selectedUnit = 'pz';
+    let selectedPrio = 'imminent';
+    let selectedImportPrio = 'imminent';
+    let selectedNewCatColor = PASTEL_PALETTE[0];
+    let pollTimer = null;
+    let isSyncing = false;
+
+    // Helpers
+    const uid = (prefix = 'id') => prefix + '_' + Math.random().toString(36).slice(2, 9);
+
+    function normalizeIngredientName(raw) {
+      let s = raw.trim().toLowerCase();
+      // Rimuove spazi multipli
+      s = s.replace(/\s+/g, ' ');
+      // Normalizzazione leggera singolare/plurale per ingredienti comuni
+      if (s === 'uovo') s = 'uova';
+      if (s === 'limoni') s = 'limone';
+      if (s === 'mele') s = 'mela';
+      if (s === 'banane') s = 'banana';
+      if (s === 'patate') s = 'patata';
+      if (s === 'pomodori') s = 'pomodoro';
+      if (s === 'carote') s = 'carota';
+      return s;
+    }
+
+    function capitalizeFirst(str) {
+      if (!str) return '';
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    function normalizeUnit(u) {
+      const clean = (u || 'pz').trim().toLowerCase();
+      if (['gr', 'grammi', 'grammo'].includes(clean)) return 'g';
+      if (['chili', 'chilo', 'kilogrammi'].includes(clean)) return 'kg';
+      if (['litri', 'litro'].includes(clean)) return 'l';
+      if (['millilitri'].includes(clean)) return 'ml';
+      if (['pezzi', 'pezzo'].includes(clean)) return 'pz';
+      if (['pacco'].includes(clean)) return 'pacchi';
+      if (['bustina'].includes(clean)) return 'bustine';
+      if (['cucchiaio'].includes(clean)) return 'cucchiai';
+      if (['bottiglia'].includes(clean)) return 'bottiglie';
+      if (['lattina'].includes(clean)) return 'lattine';
+      if (['vasetto'].includes(clean)) return 'vasetti';
+      return clean || 'pz';
+    }
+
+    function canConvertUnits(u1, u2) {
+      const mass = ['g', 'kg'];
+      const vol = ['ml', 'cl', 'dl', 'l'];
+      if (u1 === u2) return true;
+      if (mass.includes(u1) && mass.includes(u2)) return true;
+      if (vol.includes(u1) && vol.includes(u2)) return true;
+      return false;
+    }
+
+    function toBaseUnit(qty, unit) {
+      switch (unit) {
+        case 'kg': return { qty: qty * 1000, unit: 'g' };
+        case 'g': return { qty, unit: 'g' };
+        case 'l': return { qty: qty * 1000, unit: 'ml' };
+        case 'dl': return { qty: qty * 100, unit: 'ml' };
+        case 'cl': return { qty: qty * 10, unit: 'ml' };
+        case 'ml': return { qty, unit: 'ml' };
+        default: return { qty, unit };
+      }
+    }
+
+    function formatQtyUnit(qty, unit) {
+      let q = Number(qty);
+      let u = unit;
+      if (u === 'g' && q >= 1000) { q = q / 1000; u = 'kg'; }
+      if (u === 'ml' && q >= 1000) { q = q / 1000; u = 'l'; }
+      const rounded = Math.round(q * 100) / 100;
+      return `${rounded} ${u}`;
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const bigint = parseInt(clean, 16);
+      const r = (bigint >> 16) & 255;
+      const g = (bigint >> 8) & 255;
+      const b = bigint & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    // Persistence & JSONBin Sync
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = JSON.parse(raw);
+        const rawSync = localStorage.getItem(SYNC_CFG_KEY);
+        if (rawSync) syncConfig = JSON.parse(rawSync);
+      } catch (e) { console.warn(e); }
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function updateSyncBadge(status, label) {
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncLabel');
+      dot.className = 'sync-dot ' + (status || '');
+      lbl.textContent = label;
+    }
+
+    function mergeRemoteState(remote) {
+      if (!remote || !Array.isArray(remote.items)) return;
+      // Merge categories
+      const catMap = new Map();
+      (remote.categories || []).forEach(c => catMap.set(c.id, c));
+      state.categories.forEach(c => { if (!catMap.has(c.id)) catMap.set(c.id, c); });
+      state.categories = Array.from(catMap.values());
+
+      // Merge items by id keeping latest updatedAt
+      const itemMap = new Map();
+      remote.items.forEach(it => itemMap.set(it.id, it));
+      state.items.forEach(localIt => {
+        const remIt = itemMap.get(localIt.id);
+        if (!remIt || (localIt.updatedAt || 0) > (remIt.updatedAt || 0)) {
+          itemMap.set(localIt.id, localIt);
+        }
+      });
+      state.items = Array.from(itemMap.values());
+    }
+
+    async function pushToCloud() {
+      saveLocal();
+      if (!syncConfig.apiKey || !syncConfig.binId) return;
+      if (isSyncing) return;
+      isSyncing = true;
+      updateSyncBadge('syncing', 'Salvo...');
+      try {
+        // Pull first to avoid overwriting spouse's last-second change
+        const getRes = await fetch(`https://api.jsonbin.io/v3/b/${syncConfig.binId}/latest`, {
+          headers: { 'X-Master-Key': syncConfig.apiKey, 'X-Access-Key': syncConfig.apiKey }
+        });
+        if (getRes.ok) {
+          const json = await getRes.json();
+          if (json && json.record) {
+            mergeRemoteState(json.record);
+            saveLocal();
+          }
+        }
+        const putRes = await fetch(`https://api.jsonbin.io/v3/b/${syncConfig.binId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Master-Key': syncConfig.apiKey,
+            'X-Access-Key': syncConfig.apiKey
+          },
+          body: JSON.stringify(state)
+        });
+        if (putRes.ok) {
+          updateSyncBadge('online', 'Live');
+          renderAll();
+        } else {
+          updateSyncBadge('error', 'Errore');
+        }
+      } catch (e) {
+        updateSyncBadge('error', 'Offline');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function pullFromCloud(silent = true) {
+      if (!syncConfig.apiKey || !syncConfig.binId) {
+        updateSyncBadge('', 'Locale');
+        return;
+      }
+      if (isSyncing) return;
+      isSyncing = true;
+      if (!silent) updateSyncBadge('syncing', 'Sync...');
+      try {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${syncConfig.binId}/latest`, {
+          headers: { 'X-Master-Key': syncConfig.apiKey, 'X-Access-Key': syncConfig.apiKey }
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json && json.record) {
+            mergeRemoteState(json.record);
+            saveLocal();
+            renderAll();
+          }
+          updateSyncBadge('online', 'Live');
+          if (!silent) showToast('Lista sincronizzata');
+        } else {
+          updateSyncBadge('error', 'Errore');
+          if (!silent) showToast('Controlla Bin ID e Key');
+        }
+      } catch (e) {
+        updateSyncBadge('error', 'Offline');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function startPolling() {
+      clearInterval(pollTimer);
+      if (syncConfig.apiKey && syncConfig.binId) {
+        pullFromCloud(true);
+        pollTimer = setInterval(() => pullFromCloud(true), 6000);
+      } else {
+        updateSyncBadge('', 'Locale');
+      }
+    }
+
+    // Category Management
+    function getOrCreateCategory(name, preferredColor) {
+      const trimmed = (name || '').trim() || 'Generale';
+      const existing = state.categories.find(c => c.name.toLowerCase() === trimmed.toLowerCase());
+      if (existing) return existing;
+      const color = preferredColor || PASTEL_PALETTE[state.categories.length % PASTEL_PALETTE.length];
+      const newCat = { id: uid('cat'), name: capitalizeFirst(trimmed), color };
+      state.categories.push(newCat);
+      return newCat;
+    }
+
+    function getCategoryById(id) {
+      return state.categories.find(c => c.id === id) || { id, name: 'Altro', color: '#cbd5e1' };
+    }
+
+    // Priority & Aggregation Logic
+    function getEffectivePriority(item) {
+      const activeAllocs = item.allocations.filter(a => a.boughtQty < a.qty);
+      const list = activeAllocs.length ? activeAllocs : item.allocations;
+      if (list.some(a => a.priority === 'urgent')) return 'urgent';
+      if (list.some(a => a.priority === 'imminent')) return 'imminent';
+      return 'deferrable';
+    }
+
+    function getCardBackgroundStyle(item, effPrio) {
+      if (effPrio === 'deferrable') return '';
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const alpha = isDark ? 0.36 : 0.34;
+      const activeAllocs = item.allocations.filter(a => a.boughtQty < a.qty);
+      const sourceAllocs = activeAllocs.length ? activeAllocs : item.allocations;
+      const colors = [];
+      sourceAllocs.forEach(a => {
+        const c = getCategoryById(a.catId).color;
+        if (!colors.includes(c)) colors.push(c);
+      });
+      if (!colors.length) return '';
+      if (colors.length === 1) {
+        return `background: ${hexToRgba(colors[0], alpha)}; border-color: ${hexToRgba(colors[0], 0.78)};`;
+      }
+      // Hard stops (divisione netta senza sfumatura)
+      const step = 100 / colors.length;
+      const stops = colors.map((col, idx) => {
+        const start = (idx * step).toFixed(2);
+        const end = ((idx + 1) * step).toFixed(2);
+        const rgba = hexToRgba(col, alpha);
+        return `${rgba} ${start}%, ${rgba} ${end}%`;
+      }).join(', ');
+      return `background: linear-gradient(115deg, ${stops}); border-color: ${hexToRgba(colors[0], 0.78)};`;
+    }
+
+    function addOrCondenseIngredient({ name, qty, unit, catName, priority }) {
+      const cleanName = capitalizeFirst(name.trim());
+      const normName = normalizeIngredientName(cleanName);
+      const normUnit = normalizeUnit(unit);
+      const numQty = Math.max(0.01, parseFloat(qty) || 1);
+      const cat = getOrCreateCategory(catName);
+
+      // Cerca ingrediente esistente compatibile
+      let existing = state.items.find(it =>
+        normalizeIngredientName(it.name) === normName &&
+        canConvertUnits(normalizeUnit(it.unit), normUnit)
+      );
+
+      if (existing) {
+        const baseExisting = toBaseUnit(1, normalizeUnit(existing.unit));
+        const baseIncoming = toBaseUnit(numQty, normUnit);
+        let finalUnit = existing.unit;
+        let finalIncomingQty = numQty;
+
+        if (normalizeUnit(existing.unit) !== normUnit) {
+          // Converti tutto all'unità base comune (g o ml)
+          existing.allocations.forEach(al => {
+            const conv = toBaseUnit(al.qty, normalizeUnit(existing.unit));
+            const convBought = toBaseUnit(al.boughtQty, normalizeUnit(existing.unit));
+            al.qty = conv.qty;
+            al.boughtQty = convBought.qty;
+          });
+          finalUnit = baseIncoming.unit;
+          finalIncomingQty = baseIncoming.qty;
+          existing.unit = finalUnit;
+        }
+
+        // Se esiste già un'allocazione per la stessa categoria con stessa priorità, somma
+        const sameCatAlloc = existing.allocations.find(a => a.catId === cat.id && a.priority === priority);
+        if (sameCatAlloc) {
+          sameCatAlloc.qty = Math.round((sameCatAlloc.qty + finalIncomingQty) * 100) / 100;
+        } else {
+          existing.allocations.push({
+            id: uid('al'),
+            catId: cat.id,
+            qty: finalIncomingQty,
+            boughtQty: 0,
+            priority: priority || 'imminent'
+          });
+        }
+        existing.updatedAt = Date.now();
+      } else {
+        state.items.push({
+          id: uid('item'),
+          name: cleanName,
+          unit: normUnit,
+          updatedAt: Date.now(),
+          allocations: [
+            {
+              id: uid('al'),
+              catId: cat.id,
+              qty: numQty,
+              boughtQty: 0,
+              priority: priority || 'imminent'
+            }
+          ]
+        });
+      }
+    }
+
+    // Rendering
+    function renderFilters() {
+      const bar = document.getElementById('filtersBar');
+      const chips = [
+        { id: 'ALL', label: 'Tutti', color: null },
+        { id: 'URGENT', label: '🔴 Urgentissimi', color: null }
+      ];
+      state.categories.forEach(c => {
+        chips.push({ id: c.id, label: c.name, color: c.color });
+      });
+
+      bar.innerHTML = chips.map(ch => {
+        const active = activeFilter === ch.id ? 'active' : '';
+        const dot = ch.color ? `<span class="cat-dot" style="background:${ch.color}"></span>` : '';
+        return `<button type="button" class="filter-chip ${active}" data-filter="${ch.id}">${dot}${ch.label}</button>`;
+      }).join('');
+
+      bar.querySelectorAll('.filter-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          renderAll();
+        });
+      });
+    }
+
+    function renderList() {
+      const container = document.getElementById('mainList');
+
+      // Filtra
+      let visibleItems = state.items.filter(item => {
+        if (activeFilter === 'ALL') return true;
+        if (activeFilter === 'URGENT') return getEffectivePriority(item) === 'urgent';
+        return item.allocations.some(a => a.catId === activeFilter);
+      });
+
+      if (!visibleItems.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div style="font-size:2.4rem; margin-bottom:8px;">🥕</div>
+            <div style="font-weight:800; font-size:1rem;">Nessun prodotto in questa vista</div>
+            <div style="font-size:0.84rem; margin-top:4px;">Tocca <strong>+</strong> in basso a destra per aggiungere un ingrediente o <strong>Importa</strong> per incollare una ricetta.</div>
+          </div>`;
+        return;
+      }
+
+      // Ordina: non completati prima, poi urgent > imminent > deferrable
+      const prioRank = { urgent: 0, imminent: 1, deferrable: 2 };
+      visibleItems.sort((a, b) => {
+        const aTotal = a.allocations.reduce((s, x) => s + x.qty, 0);
+        const aBought = a.allocations.reduce((s, x) => s + x.boughtQty, 0);
+        const aDone = aBought >= aTotal;
+
+        const bTotal = b.allocations.reduce((s, x) => s + x.qty, 0);
+        const bBought = b.allocations.reduce((s, x) => s + x.boughtQty, 0);
+        const bDone = bBought >= bTotal;
+
+        if (aDone !== bDone) return aDone ? 1 : -1;
+        const pa = prioRank[getEffectivePriority(a)];
+        const pb = prioRank[getEffectivePriority(b)];
+        if (pa !== pb) return pa - pb;
+        return a.name.localeCompare(b.name);
+      });
+
+      container.innerHTML = visibleItems.map(item => {
+        const totalQty = Math.round(item.allocations.reduce((s, a) => s + a.qty, 0) * 100) / 100;
+        const boughtQty = Math.round(item.allocations.reduce((s, a) => s + a.boughtQty, 0) * 100) / 100;
+        const isDone = boughtQty >= totalQty && totalQty > 0;
+        const isPartial = boughtQty > 0 && boughtQty < totalQty;
+        const effPrio = getEffectivePriority(item);
+        const isExpanded = expandedIds.has(item.id);
+
+        const cardClasses = [
+          'item-card',
+          effPrio === 'urgent' ? 'is-urgent' : '',
+          effPrio === 'deferrable' ? 'is-deferrable' : '',
+          isDone ? 'is-completed' : '',
+          isExpanded ? 'expanded' : ''
+        ].filter(Boolean).join(' ');
+
+        const inlineBg = getCardBackgroundStyle(item, effPrio);
+
+        // Riepilogo categorie
+        const catPillsHtml = item.allocations.map(al => {
+          const cat = getCategoryById(al.catId);
+          const alDone = al.boughtQty >= al.qty;
+          return `<span class="cat-pill ${alDone ? 'done' : ''}">
+            <span class="cat-dot" style="background:${cat.color}"></span>
+            ${cat.name} (${formatQtyUnit(al.qty, item.unit)})
+          </span>`;
+        }).join('');
+
+        // Nota mancanza parziale
+        let partialHtml = '';
+        if (isPartial) {
+          const missingParts = item.allocations
+            .filter(a => a.boughtQty < a.qty)
+            .map(a => `${formatQtyUnit(Math.round((a.qty - a.boughtQty) * 100) / 100, item.unit)} per ${getCategoryById(a.catId).name}`);
+          partialHtml = `<div class="partial-note">⚠️ Presi ${formatQtyUnit(boughtQty, item.unit)} su ${formatQtyUnit(totalQty, item.unit)} · manca ${missingParts.join(', ')}</div>`;
+        }
+
+        // Dettaglio espandibile per singola categoria
+        const allocRowsHtml = item.allocations.map(al => {
+          const cat = getCategoryById(al.catId);
+          const prioIcon = al.priority === 'urgent' ? '🔴' : (al.priority === 'deferrable' ? '⚪' : '🔵');
+          return `
+            <div class="alloc-row">
+              <div class="alloc-info">
+                <span class="cat-dot" style="background:${cat.color}"></span>
+                <span class="alloc-label">${prioIcon} ${cat.name}</span>
+              </div>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-action="dec" data-item="${item.id}" data-alloc="${al.id}">−</button>
+                <span class="step-val">${Math.round(al.boughtQty * 100) / 100} / ${Math.round(al.qty * 100) / 100}</span>
+                <button type="button" class="step-btn" data-action="inc" data-item="${item.id}" data-alloc="${al.id}">+</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <article class="${cardClasses}" style="${inlineBg}" data-item-id="${item.id}">
+            <div class="item-main-row" data-toggle-expand="${item.id}">
+              <button type="button" class="check-circle ${isDone ? 'checked' : (isPartial ? 'partial' : '')}" data-toggle-check="${item.id}" aria-label="Spunta ${item.name}">
+                ${isDone ? '✓' : (isPartial ? '½' : '')}
+              </button>
+              <div class="item-info">
+                <div class="item-title-line">
+                  <span class="item-name">${item.name}</span>
+                  ${effPrio === 'urgent' ? '<span class="urgent-tag">Urgente</span>' : ''}
+                  ${effPrio === 'deferrable' ? '<span class="defer-tag">Differibile</span>' : ''}
+                </div>
+                <div class="item-sub">${catPillsHtml}</div>
+                ${partialHtml}
+              </div>
+              <div class="qty-badge">${formatQtyUnit(totalQty, item.unit)}</div>
+            </div>
+            <div class="item-drawer">
+              <div style="font-size:0.72rem; font-weight:800; color:var(--on-surface-variant); margin-bottom:4px;">
+                DETTAGLIO PER CATEGORIA (regola quanti ne hai trovati):
+              </div>
+              ${allocRowsHtml}
+              <div class="drawer-actions">
+                <button type="button" class="mini-action-btn" data-action="add-cat" data-item="${item.id}">+ Aggiungi a categoria</button>
+                <button type="button" class="mini-action-btn danger" data-action="delete" data-item="${item.id}">Elimina</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // Bind card interactions
+      container.querySelectorAll('[data-toggle-check]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const itemId = btn.dataset.toggleCheck;
+          const item = state.items.find(i => i.id === itemId);
+          if (!item) return;
+          const total = item.allocations.reduce((s, a) => s + a.qty, 0);
+          const bought = item.allocations.reduce((s, a) => s + a.boughtQty, 0);
+          const markComplete = bought < total;
+          item.allocations.forEach(a => {
+            a.boughtQty = markComplete ? a.qty : 0;
+          });
+          item.updatedAt = Date.now();
+          renderAll();
+          pushToCloud();
+        });
+      });
+
+      container.querySelectorAll('[data-toggle-expand]').forEach(row => {
+        row.addEventListener('click', () => {
+          const id = row.dataset.toggleExpand;
+          if (expandedIds.has(id)) expandedIds.delete(id);
+          else expandedIds.add(id);
+          renderList();
+        });
+      });
+
+      container.querySelectorAll('.step-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const item = state.items.find(i => i.id === btn.dataset.item);
+          if (!item) return;
+          const al = item.allocations.find(a => a.id === btn.dataset.alloc);
+          if (!al) return;
+          const step = al.qty >= 100 ? 50 : (al.qty >= 10 ? 5 : 1);
+          if (btn.dataset.action === 'inc') {
+            al.boughtQty = Math.min(al.qty, Math.round((al.boughtQty + step) * 100) / 100);
+          } else {
+            al.boughtQty = Math.max(0, Math.round((al.boughtQty - step) * 100) / 100);
+          }
+          item.updatedAt = Date.now();
+          renderAll();
+          pushToCloud();
+        });
+      });
+
+      container.querySelectorAll('[data-action="delete"]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.items = state.items.filter(i => i.id !== btn.dataset.item);
+          expandedIds.delete(btn.dataset.item);
+          renderAll();
+          pushToCloud();
+          showToast('Prodotto rimosso');
+        });
+      });
+
+      container.querySelectorAll('[data-action="add-cat"]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const item = state.items.find(i => i.id === btn.dataset.item);
+          if (!item) return;
+          openAddModal({ name: item.name, unit: item.unit });
+        });
+      });
+    }
+
+    function renderAll() {
+      renderFilters();
+      renderList();
+    }
+
+    // Modal Helpers & Draggable Handle
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const sheet = el.querySelector('.bottom-sheet');
+      if (sheet) sheet.style.transform = '';
+      el.classList.add('open');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('open');
+    }
+
+    function setupSheetDrag() {
+      document.querySelectorAll('.sheet-handle-zone').forEach(zone => {
+        const sheet = zone.closest('.bottom-sheet');
+        const backdrop = zone.closest('.modal-backdrop');
+        let startY = 0;
+        let currentY = 0;
+        let dragging = false;
+
+        zone.addEventListener('touchstart', (e) => {
+          startY = e.touches[0].clientY;
+          currentY = 0;
+          dragging = true;
+          sheet.style.transition = 'none';
+        }, { passive: true });
+
+        zone.addEventListener('touchmove', (e) => {
+          if (!dragging) return;
+          const dy = e.touches[0].clientY - startY;
+          if (dy > 0) {
+            currentY = dy;
+            sheet.style.transform = `translateY(${dy}px)`;
+          }
+        }, { passive: true });
+
+        zone.addEventListener('touchend', () => {
+          if (!dragging) return;
+          dragging = false;
+          sheet.style.transition = '';
+          if (currentY > 95) {
+            closeModal(backdrop.id);
+            setTimeout(() => { sheet.style.transform = ''; }, 260);
+          } else {
+            sheet.style.transform = '';
+          }
+        });
+      });
+    }
+
+    // Add Item Modal Setup
+    function renderUnitChips() {
+      const wrap = document.getElementById('unitChipsWrap');
+      const customInput = document.getElementById('customUnitInput');
+      const isCustom = !UNITS_LIST.includes(selectedUnit);
+
+      wrap.innerHTML = UNITS_LIST.map(u => `
+        <button type="button" class="unit-chip ${selectedUnit === u ? 'active' : ''}" data-unit="${u}">${u}</button>
+      `).join('') + `<button type="button" class="unit-chip ${isCustom ? 'active' : ''}" data-unit="__custom__">+ Altro</button>`;
+
+      customInput.style.display = isCustom ? 'block' : 'none';
+      if (isCustom && selectedUnit !== '__custom__') customInput.value = selectedUnit;
+
+      wrap.querySelectorAll('.unit-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.unit;
+          if (val === '__custom__') {
+            selectedUnit = customInput.value.trim() || '__custom__';
+            customInput.style.display = 'block';
+            customInput.focus();
+          } else {
+            selectedUnit = val;
+            customInput.style.display = 'none';
+          }
+          renderUnitChips();
+        });
+      });
+    }
+
+    function renderQuickCatChips() {
+      const wrap = document.getElementById('quickCatChips');
+      wrap.innerHTML = state.categories.map(c => `
+        <button type="button" class="unit-chip" data-cat-name="${c.name}" style="display:inline-flex; align-items:center; gap:5px;">
+          <span class="cat-dot" style="background:${c.color}"></span>${c.name}
+        </button>
+      `).join('');
+
+      wrap.querySelectorAll('[data-cat-name]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('itemCatInput').value = btn.dataset.catName;
+        });
+      });
+    }
+
+    function openAddModal(prefill = {}) {
+      document.getElementById('itemForm').reset();
+      document.getElementById('itemNameInput').value = prefill.name || '';
+      document.getElementById('itemQtyInput').value = prefill.qty || 1;
+      document.getElementById('itemCatInput').value = prefill.catName || (activeFilter !== 'ALL' && activeFilter !== 'URGENT' ? getCategoryById(activeFilter).name : '');
+      selectedUnit = prefill.unit || 'pz';
+      selectedPrio = prefill.priority || 'imminent';
+
+      document.querySelectorAll('#prioGrid .prio-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.prio === selectedPrio);
+      });
+
+      renderUnitChips();
+      renderQuickCatChips();
+      openModal('itemModal');
+      if (!prefill.name) {
+        setTimeout(() => document.getElementById('itemNameInput').focus(), 180);
+      }
+    }
+
+    // Categories Modal Setup
+    function renderCatsModal() {
+      const swatches = document.getElementById('newCatSwatches');
+      swatches.innerHTML = PASTEL_PALETTE.map(col => `
+        <button type="button" class="swatch ${selectedNewCatColor === col ? 'active' : ''}" style="background:${col}" data-swatch="${col}"></button>
+      `).join('');
+      swatches.querySelectorAll('.swatch').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedNewCatColor = btn.dataset.swatch;
+          renderCatsModal();
+        });
+      });
+
+      const list = document.getElementById('catsManageList');
+      list.innerHTML = state.categories.map(c => `
+        <div class="cat-manage-row">
+          <input type="color" value="${c.color}" data-cat-color="${c.id}" style="width:32px; height:32px; border:none; background:none; cursor:pointer;" />
+          <input type="text" class="text-input" value="${c.name}" data-cat-rename="${c.id}" style="padding:8px 10px; font-size:0.88rem;" />
+        </div>
+      `).join('');
+
+      list.querySelectorAll('[data-cat-color]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const cat = state.categories.find(c => c.id === inp.dataset.catColor);
+          if (cat) {
+            cat.color = inp.value;
+            renderAll();
+            pushToCloud();
+          }
+        });
+      });
+
+      list.querySelectorAll('[data-cat-rename]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const cat = state.categories.find(c => c.id === inp.dataset.catRename);
+          if (cat && inp.value.trim()) {
+            cat.name = inp.value.trim();
+            renderAll();
+            pushToCloud();
+          }
+        });
+      });
+    }
+
+    // Parser for Recipe Import
+    function parseAndImportLines(rawText, catName, priority) {
+      const lines = rawText.split(/?
+/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return 0;
+      const targetCatName = (catName || '').trim() || `Ricetta ${state.categories.length + 1}`;
+      let count = 0;
+
+      lines.forEach(line => {
+        // Rimuove eventuali punti elenco iniziali (-, *, •, 1.)
+        let clean = line.replace(/^[-*•\d.)]+\s*/, '').trim();
+        if (!clean) return;
+
+        // Cerca pattern: "250 g farina 00" oppure "3 uova" oppure "farina 250g"
+        const matchStart = clean.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|gr|ml|cl|dl|l|pz|pacchi|pacco|bustine|bustina|cucchiai|cucchiaio|bottiglie|bottiglia|lattine|lattina|vasetti|vasetto)?\s+(.+)$/i);
+        if (matchStart) {
+          const qty = parseFloat(matchStart[1].replace(',', '.'));
+          const unit = matchStart[2] || 'pz';
+          const name = matchStart[3];
+          addOrCondenseIngredient({ name, qty, unit, catName: targetCatName, priority });
+          count++;
+        } else {
+          addOrCondenseIngredient({ name: clean, qty: 1, unit: 'pz', catName: targetCatName, priority });
+          count++;
+        }
+      });
+
+      return count;
+    }
+
+    // Event Listeners
+    document.getElementById('openAddFab').addEventListener('click', () => openAddModal());
+
+    document.getElementById('openCatsBtn').addEventListener('click', () => {
+      renderCatsModal();
+      openModal('catsModal');
+    });
+
+    document.getElementById('openImportBtn').addEventListener('click', () => {
+      document.getElementById('importTextArea').value = '';
+      document.getElementById('importCatName').value = '';
+      openModal('importModal');
+    });
+
+    document.getElementById('syncStatusBtn').addEventListener('click', () => {
+      document.getElementById('apiKeyInput').value = syncConfig.apiKey || '';
+      document.getElementById('binIdInput').value = syncConfig.binId || '';
+      openModal('syncModal');
+    });
+
+    document.getElementById('manualSyncBtn').addEventListener('click', () => {
+      if (!syncConfig.apiKey || !syncConfig.binId) {
+        openModal('syncModal');
+      } else {
+        pullFromCloud(false);
+      }
+    });
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      renderList();
+    });
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.querySelectorAll('.modal-backdrop').forEach(bd => {
+      bd.addEventListener('click', (e) => {
+        if (e.target === bd) closeModal(bd.id);
+      });
+    });
+
+    document.querySelectorAll('#prioGrid .prio-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedPrio = btn.dataset.prio;
+        document.querySelectorAll('#prioGrid .prio-btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.querySelectorAll('#importPrioGrid .prio-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedImportPrio = btn.dataset.prio;
+        document.querySelectorAll('#importPrioGrid .prio-btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.getElementById('itemForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('itemNameInput').value.trim();
+      if (!name) return;
+      const qty = parseFloat(document.getElementById('itemQtyInput').value) || 1;
+      const customU = document.getElementById('customUnitInput').value.trim();
+      const finalUnit = selectedUnit === '__custom__' ? (customU || 'pz') : selectedUnit;
+      const catName = document.getElementById('itemCatInput').value.trim() || 'Generale';
+
+      addOrCondenseIngredient({
+        name,
+        qty,
+        unit: finalUnit,
+        catName,
+        priority: selectedPrio
+      });
+
+      closeModal('itemModal');
+      renderAll();
+      pushToCloud();
+      showToast('Aggiunto e condensato in lista');
+    });
+
+    document.getElementById('addCatBtn').addEventListener('click', () => {
+      const inp = document.getElementById('newCatName');
+      const name = inp.value.trim();
+      if (!name) return;
+      getOrCreateCategory(name, selectedNewCatColor);
+      inp.value = '';
+      renderCatsModal();
+      renderAll();
+      pushToCloud();
+      showToast('Categoria creata');
+    });
+
+    document.getElementById('runImportBtn').addEventListener('click', () => {
+      const text = document.getElementById('importTextArea').value;
+      const catName = document.getElementById('importCatName').value;
+      const added = parseAndImportLines(text, catName, selectedImportPrio);
+      if (added > 0) {
+        closeModal('importModal');
+        renderAll();
+        pushToCloud();
+        showToast(`Importati ${added} ingredienti`);
+      } else {
+        showToast('Incolla almeno una riga');
+      }
+    });
+
+    // Sync Modal Actions
+    document.getElementById('createBinBtn').addEventListener('click', async () => {
+      const apiKey = document.getElementById('apiKeyInput').value.trim();
+      if (!apiKey) {
+        showToast('Inserisci prima la API Key');
+        return;
+      }
+      showToast('Creazione Bin in corso...');
+      try {
+        const res = await fetch('https://api.jsonbin.io/v3/b', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Master-Key': apiKey,
+            'X-Bin-Name': 'Spesa_2_0_Shared'
+          },
+          body: JSON.stringify(state)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const newId = data.metadata && data.metadata.id;
+          if (newId) {
+            document.getElementById('binIdInput').value = newId;
+            showToast('Bin creato! Ora salva');
+          }
+        } else {
+          showToast('Errore creazione Bin (verifica Key)');
+        }
+      } catch (e) {
+        showToast('Errore di rete');
+      }
+    });
+
+    document.getElementById('copyBinBtn').addEventListener('click', () => {
+      const val = document.getElementById('binIdInput').value.trim();
+      if (!val) return;
+      navigator.clipboard?.writeText(val);
+      showToast('Bin ID copiato negli appunti');
+    });
+
+    document.getElementById('saveSyncBtn').addEventListener('click', () => {
+      syncConfig.apiKey = document.getElementById('apiKeyInput').value.trim();
+      syncConfig.binId = document.getElementById('binIdInput').value.trim();
+      localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncConfig));
+      closeModal('syncModal');
+      startPolling();
+      pushToCloud();
+      showToast('Configurazione sync salvata');
+    });
+
+    // Init
+    loadLocal();
+    setupSheetDrag();
+    renderAll();
+    startPolling();
+
+    // Register Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .catch(err => console.warn('SW registration failed:', err));
+      });
+    }
+  </script>
+</body>
+</html>
