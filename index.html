@@ -755,6 +755,10 @@
       background: var(--primary-container);
       color: var(--on-primary-container);
     }
+    .fab-satellite.export-sat {
+      background: var(--secondary-container);
+      color: var(--on-secondary-container);
+    }
 
     .fab-cluster.open .fab-satellite {
       pointer-events: auto;
@@ -765,7 +769,10 @@
       transition-delay: 0.03s;
     }
     .fab-cluster.open .fab-satellite.import-sat {
-      transition-delay: 0.09s;
+      transition-delay: 0.08s;
+    }
+    .fab-cluster.open .fab-satellite.export-sat {
+      transition-delay: 0.13s;
     }
 
     .fab-sat-icon {
@@ -1150,7 +1157,7 @@
     <main class="main-list" id="mainList"></main>
   </div>
 
-  <!-- Floating '+' Cluster launching 'Nuovo' and 'Importa' upward with bounce -->
+  <!-- Floating '+' Cluster launching 'Nuovo', 'Importa' and 'Esporta' upward with bounce -->
   <div class="fab-cluster" id="fabCluster">
     <button class="fab-main" id="fabMainBtn" type="button" aria-label="Apri azioni aggiunta">+</button>
     <button class="fab-satellite new-sat" id="satNewBtn" type="button">
@@ -1160,6 +1167,10 @@
     <button class="fab-satellite import-sat" id="satImportBtn" type="button">
       <span class="fab-sat-icon">📋</span>
       <span>Importa</span>
+    </button>
+    <button class="fab-satellite export-sat" id="satExportBtn" type="button">
+      <span class="fab-sat-icon">📤</span>
+      <span>Esporta</span>
     </button>
   </div>
 
@@ -2560,6 +2571,55 @@
       document.getElementById('importTextArea').value = '';
       document.getElementById('importCatName').value = '';
       openModal('importModal');
+    });
+
+    async function exportImminentListForShare() {
+      setFabOpen(false);
+      const lines = [];
+
+      state.items.forEach(item => {
+        // Considera solo le quote ancora da acquistare con priorità "imminent" (escludendo "urgent" e "deferrable")
+        const imminentRemaining = item.allocations
+          .filter(a => a.priority === 'imminent' && a.boughtQty < a.qty)
+          .reduce((sum, a) => sum + (a.qty - a.boughtQty), 0);
+
+        const roundedRemaining = Math.round(imminentRemaining * 100) / 100;
+        if (roundedRemaining > 0) {
+          lines.push(`- ${item.name}: ${formatQtyUnit(roundedRemaining, item.unit)}`);
+        }
+      });
+
+      if (!lines.length) {
+        showToast('Nessun prodotto imminente da esportare');
+        return;
+      }
+
+      lines.sort((a, b) => a.localeCompare(b, 'it'));
+      const shareText = `🛒 Lista Spesa (Imminenti)\n\n${lines.join('\n')}`;
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'Lista Spesa',
+            text: shareText
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(shareText);
+        showToast('Lista copiata! Incollala su WhatsApp');
+      } catch (e) {
+        window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
+      }
+    }
+
+    document.getElementById('satExportBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      exportImminentListForShare();
     });
 
     document.addEventListener('click', () => {
