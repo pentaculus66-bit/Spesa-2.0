@@ -1090,7 +1090,8 @@
             { id: 'al_6', catId: 'cat_torta', qty: 2, boughtQty: 0, priority: 'deferrable' }
           ]
         }
-      ]
+      ],
+      deletedIds: []
     };
 
     let syncConfig = { apiKey: '', binId: '' };
@@ -1193,13 +1194,25 @@
     function loadLocal() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) state = JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            categories: parsed.categories || [],
+            items: parsed.items || [],
+            deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds : []
+          };
+        }
         const rawSync = localStorage.getItem(SYNC_CFG_KEY);
         if (rawSync) syncConfig = JSON.parse(rawSync);
       } catch (e) { console.warn(e); }
     }
 
     function saveLocal() {
+      if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
+      // Mantiene al massimo gli ultimi 200 tombstone per non appesantire il JSON
+      if (state.deletedIds.length > 200) {
+        state.deletedIds = state.deletedIds.slice(-200);
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
@@ -1214,14 +1227,29 @@
 
     function mergeRemoteState(remote) {
       if (!remote || !Array.isArray(remote.items)) return;
+
+      // Unione delle tombstone (elementi eliminati localmente o da remoto)
+      const deletedSet = new Set([
+        ...(Array.isArray(state.deletedIds) ? state.deletedIds : []),
+        ...(Array.isArray(remote.deletedIds) ? remote.deletedIds : [])
+      ]);
+      state.deletedIds = Array.from(deletedSet);
+
+      // Merge categorie
       const catMap = new Map();
       (remote.categories || []).forEach(c => catMap.set(c.id, c));
       state.categories.forEach(c => { if (!catMap.has(c.id)) catMap.set(c.id, c); });
       state.categories = Array.from(catMap.values());
 
+      // Merge articoli escludendo definitivamente quelli presenti in deletedSet
       const itemMap = new Map();
-      remote.items.forEach(it => itemMap.set(it.id, it));
+      remote.items.forEach(it => {
+        if (!deletedSet.has(it.id)) {
+          itemMap.set(it.id, it);
+        }
+      });
       state.items.forEach(localIt => {
+        if (deletedSet.has(localIt.id)) return;
         const remIt = itemMap.get(localIt.id);
         if (!remIt || (localIt.updatedAt || 0) > (remIt.updatedAt || 0)) {
           itemMap.set(localIt.id, localIt);
@@ -1618,8 +1646,14 @@
       container.querySelectorAll('[data-action="delete"]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          state.items = state.items.filter(i => i.id !== btn.dataset.item);
-          expandedIds.delete(btn.dataset.item);
+          const targetId = btn.dataset.item;
+          if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
+          if (!state.deletedIds.includes(targetId)) {
+            state.deletedIds.push(targetId);
+          }
+          state.items = state.items.filter(i => i.id !== targetId);
+          expandedIds.delete(targetId);
+          saveLocal();
           renderAll();
           pushToCloud();
           showToast('Prodotto rimosso');
