@@ -1578,8 +1578,12 @@
       state.deletedIds = Array.from(deletedSet);
 
       const catMap = new Map();
-      (remote.categories || []).forEach(c => catMap.set(c.id, c));
-      state.categories.forEach(c => { if (!catMap.has(c.id)) catMap.set(c.id, c); });
+      (remote.categories || []).forEach(c => {
+        if (!deletedSet.has(c.id)) catMap.set(c.id, c);
+      });
+      state.categories.forEach(c => {
+        if (!deletedSet.has(c.id) && !catMap.has(c.id)) catMap.set(c.id, c);
+      });
       state.categories = Array.from(catMap.values());
 
       const itemMap = new Map();
@@ -1699,6 +1703,38 @@
 
     function getCategoryById(id) {
       return state.categories.find(c => c.id === id) || { id, name: 'Altro', color: '#cbd5e1' };
+    }
+
+    function deleteCategoryById(catId) {
+      if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
+      if (!state.deletedIds.includes(catId)) {
+        state.deletedIds.push(catId);
+      }
+      state.categories = state.categories.filter(c => c.id !== catId);
+      if (activeFilter === catId) {
+        activeFilter = 'ALL';
+      }
+      const fallbackCat = state.categories[0] || getOrCreateCategory('Generale');
+      state.items.forEach(it => {
+        let changed = false;
+        it.allocations.forEach(al => {
+          if (al.catId === catId) {
+            al.catId = fallbackCat.id;
+            changed = true;
+          }
+        });
+        if (changed) it.updatedAt = Date.now();
+      });
+      (state.archive || []).forEach(ar => {
+        if (ar.catId === catId) {
+          ar.catId = fallbackCat.id;
+        }
+      });
+      saveLocal();
+      renderSettingsModal();
+      renderAll();
+      pushToCloud();
+      showToast('Categoria eliminata');
     }
 
     function saveIngredientToArchive({ name, qty, unit, catName, priority }, overwriteExisting = true) {
@@ -2443,8 +2479,9 @@
       const list = document.getElementById('catsManageList');
       list.innerHTML = state.categories.map(c => `
         <div class="cat-manage-row">
-          <input type="color" value="${c.color}" data-cat-color="${c.id}" style="width:32px; height:32px; border:none; background:none; cursor:pointer;" />
-          <input type="text" class="text-input" value="${c.name}" data-cat-rename="${c.id}" style="padding:7px 10px; font-size:0.86rem;" />
+          <input type="color" value="${c.color}" data-cat-color="${c.id}" style="width:32px; height:32px; border:none; background:none; cursor:pointer; flex-shrink:0;" />
+          <input type="text" class="text-input" value="${c.name}" data-cat-rename="${c.id}" style="padding:7px 10px; font-size:0.86rem; flex:1; min-width:0;" />
+          <button type="button" class="mini-action-btn danger" data-cat-delete="${c.id}" title="Elimina categoria" aria-label="Elimina categoria ${c.name}" style="flex-shrink:0; padding:7px 10px;">✕</button>
         </div>
       `).join('');
 
@@ -2467,6 +2504,12 @@
             renderAll();
             pushToCloud();
           }
+        });
+      });
+
+      list.querySelectorAll('[data-cat-delete]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          deleteCategoryById(btn.dataset.catDelete);
         });
       });
     }
