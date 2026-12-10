@@ -1,13 +1,13 @@
 {
   "name": "Spesa 2.0 — Lista Smart",
   "short_name": "Spesa 2.0",
-  "description": "Lista della spesa smart condivisa con priorità, categorie pastello e condensazione ingredienti.",
+  "description": "Lista della spesa smart condivisa con priorità, categorie pastello, archivio rapido e condensazione ingredienti.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#000000",
-  "theme_color": "#73c26f",
+  "background_color": "#f6f8f3",
+  "theme_color": "#86efac",
   "icons": [
     {
       "src": "./icon-192.png",
