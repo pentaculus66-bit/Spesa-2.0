@@ -1270,6 +1270,34 @@
     </div>
   </div>
 
+  <!-- 2b. Modal Export Priority Lists (Clean list without categories) -->
+  <div class="modal-backdrop" id="exportModal">
+    <div class="bottom-sheet" data-sheet="exportModal">
+      <div class="sheet-handle-zone">
+        <div class="sheet-handle"></div>
+        <h2 class="sheet-title">Esporta lista da condividere</h2>
+      </div>
+      <div class="sheet-body">
+        <div>
+          <span class="field-label">Scegli una o più liste da includere (solo da acquistare)</span>
+          <div class="unit-chips-wrap" id="exportPrioChips">
+            <button type="button" class="unit-chip active" data-exp-prio="urgent">🔴 Urgentissimi</button>
+            <button type="button" class="unit-chip active" data-exp-prio="imminent">🔵 Imminenti</button>
+            <button type="button" class="unit-chip" data-exp-prio="deferrable">⚪ Differibili</button>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="exportPreviewArea">Anteprima lista pulita (senza categorie)</label>
+          <textarea class="textarea-input" id="exportPreviewArea" rows="7" readonly style="font-size:0.86rem; line-height:1.45;"></textarea>
+        </div>
+      </div>
+      <div class="sheet-footer">
+        <button type="button" class="btn-secondary" data-close="exportModal">Annulla</button>
+        <button type="button" class="btn-primary" id="confirmExportShareBtn">📤 Condividi</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 3. Modal Settings (Skin Pastello, Bin + Key, Categorie) -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="bottom-sheet" data-sheet="settingsModal">
@@ -2573,29 +2601,83 @@
       openModal('importModal');
     });
 
-    async function exportImminentListForShare() {
-      setFabOpen(false);
-      const lines = [];
+    const selectedExportPriorities = new Set(['urgent', 'imminent']);
 
+    function buildExportListText() {
+      const activePrios = Array.from(selectedExportPriorities);
+      if (!activePrios.length) return '';
+
+      const lines = [];
       state.items.forEach(item => {
-        // Considera solo le quote ancora da acquistare con priorità "imminent" (escludendo "urgent" e "deferrable")
-        const imminentRemaining = item.allocations
-          .filter(a => a.priority === 'imminent' && a.boughtQty < a.qty)
+        const remainingQty = item.allocations
+          .filter(a => activePrios.includes(a.priority || 'imminent') && a.boughtQty < a.qty)
           .reduce((sum, a) => sum + (a.qty - a.boughtQty), 0);
 
-        const roundedRemaining = Math.round(imminentRemaining * 100) / 100;
+        const roundedRemaining = Math.round(remainingQty * 100) / 100;
         if (roundedRemaining > 0) {
           lines.push(`- ${item.name}: ${formatQtyUnit(roundedRemaining, item.unit)}`);
         }
       });
 
-      if (!lines.length) {
-        showToast('Nessun prodotto imminente da esportare');
+      if (!lines.length) return '';
+      lines.sort((a, b) => a.localeCompare(b, 'it'));
+
+      const labelsMap = {
+        urgent: 'Urgentissimi',
+        imminent: 'Imminenti',
+        deferrable: 'Differibili'
+      };
+      const titleSuffix = activePrios.map(p => labelsMap[p] || p).join(' + ');
+      return `🛒 Lista Spesa (${titleSuffix})\n\n${lines.join('\n')}`;
+    }
+
+    function refreshExportModalPreview() {
+      const previewEl = document.getElementById('exportPreviewArea');
+      if (!previewEl) return;
+      if (!selectedExportPriorities.size) {
+        previewEl.value = 'Seleziona almeno una priorità qui sopra.';
         return;
       }
+      const txt = buildExportListText();
+      previewEl.value = txt || 'Nessun prodotto da acquistare per la selezione scelta.';
+    }
 
-      lines.sort((a, b) => a.localeCompare(b, 'it'));
-      const shareText = `🛒 Lista Spesa (Imminenti)\n\n${lines.join('\n')}`;
+    function openExportSelectorModal() {
+      setFabOpen(false);
+      selectedExportPriorities.clear();
+      selectedExportPriorities.add('urgent');
+      selectedExportPriorities.add('imminent');
+      document.querySelectorAll('#exportPrioChips [data-exp-prio]').forEach(btn => {
+        btn.classList.toggle('active', selectedExportPriorities.has(btn.dataset.expPrio));
+      });
+      refreshExportModalPreview();
+      openModal('exportModal');
+    }
+
+    document.querySelectorAll('#exportPrioChips [data-exp-prio]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const prio = btn.dataset.expPrio;
+        if (selectedExportPriorities.has(prio)) {
+          selectedExportPriorities.delete(prio);
+        } else {
+          selectedExportPriorities.add(prio);
+        }
+        btn.classList.toggle('active', selectedExportPriorities.has(prio));
+        refreshExportModalPreview();
+      });
+    });
+
+    document.getElementById('confirmExportShareBtn').addEventListener('click', async () => {
+      if (!selectedExportPriorities.size) {
+        showToast('Seleziona almeno una lista');
+        return;
+      }
+      const shareText = buildExportListText();
+      if (!shareText) {
+        showToast('Nessun prodotto da esportare');
+        return;
+      }
+      closeModal('exportModal');
 
       if (navigator.share) {
         try {
@@ -2615,11 +2697,11 @@
       } catch (e) {
         window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
       }
-    }
+    });
 
     document.getElementById('satExportBtn').addEventListener('click', (e) => {
       e.stopPropagation();
-      exportImminentListForShare();
+      openExportSelectorModal();
     });
 
     document.addEventListener('click', () => {
