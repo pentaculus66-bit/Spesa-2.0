@@ -2995,25 +2995,41 @@
       return parseFloat(t);
     }
 
-    function parseAndImportLines(rawText, catName, priority) {
+        function parseAndImportLines(rawText, catName, priority) {
       const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       if (!lines.length) return 0;
       const targetCatName = (catName || '').trim() || `Ricetta ${state.categories.length + 1}`;
       let count = 0;
 
-      const qtyToken = '(?:\\d+\\s*[½¼¾]|\\d+\\s*/\\s*\\d+|[½¼¾]|\\d+(?:[.,]\\d+)?)';
+      const qtyToken = '(?:\\d+\\s*[½¼¾]|\\d+\\s*/\\s*\\d+|[½¼¾]|\\d+(?:[.,]\\d+)?(?:\\s*[-–—]\\s*\\d+(?:[.,]\\d+)?)?)';
       const unitRx = '(?:kg|kilogrammi|kilogrammo|chili|chilo|etti|etto|g|gr|grammi|grammo|ml|millilitri|cl|dl|l|litri|litro|pz|pezzi|pezzo|pacchi|pacco|confezioni|confezione|bustine|bustina|bustoni|bustone|cucchiai|cucchiaio|cucchiaini|cucchiaino|bottiglie|bottiglia|lattine|lattina|vasetti|vasetto|fette|fetta|spicchi|spicchio|mazzi|mazzo|rametti|rametto|cubetti|cubetto|rotoli|rotolo|tazze|tazza)';
 
+      function extractQty(token) {
+        const rangeMatch = token.match(/^(\d+(?:[.,]\d+)?)\s*[-–—]\s*(\d+(?:[.,]\d+)?)$/);
+        if (rangeMatch) {
+          return parseFloat(rangeMatch[2].replace(',', '.')); // prende il valore superiore dell'intervallo
+        }
+        return parseFractionOrNumber(token);
+      }
+
+      function cleanIngredientName(rawName) {
+        return rawName
+          .replace(/^[:\-–—]+\s*/, '')
+          .replace(/^(?:di|d'|del|della|dell'|dei|degli|delle)\s+/i, '')
+          .trim();
+      }
+
       lines.forEach(line => {
-        let clean = line.replace(/^(?:[-*•–—]+|\d+[.)](?=\s+))\s*/, '').trim();
+        // Rimuove checkbox/quadrati, elenchi puntati o numerati iniziali
+        let clean = line.replace(/^(?:[□☐✓✔■▪▫\-*•–—]+|\d+[.)](?=\s+))\s*/, '').trim();
         if (!clean) return;
 
-        // 1. Formato iniziale: "250 g farina", "250g farina", "1/2 kg patate", "1,5l latte", "3x uova"
+        // 1. Formato iniziale: "135 g di burro", "150-180 g di gocce...", "1/2 cucchiaino di..."
         let m = clean.match(new RegExp(`^(${qtyToken})\\s*(?:x\\s*)?(${unitRx})?(?=\\s|$|[:\\-–—,(])\\s*[:\\-–—]?\\s*(.+)$`, 'i'));
         if (m) {
-          const qty = parseFractionOrNumber(m[1]);
+          const qty = extractQty(m[1]);
           const rawUnit = m[2] || 'pz';
-          let name = (m[3] || '').replace(/^[:\\-–—]+\\s*/, '').trim();
+          const name = cleanIngredientName(m[3] || '');
           if (!isNaN(qty) && qty > 0 && name) {
             addOrCondenseIngredient({ name, qty, unit: rawUnit, catName: targetCatName, priority });
             count++;
@@ -3024,8 +3040,8 @@
         // 2. Formato finale: "Farina 00 - 250 g", "Latte: 1 l", "Uova (4 pz)"
         m = clean.match(new RegExp(`^(.+?)\\s*(?:[:\\-–—]+|\\()\\s*(${qtyToken})\\s*(${unitRx})?\\s*\\)?$`, 'i'));
         if (m) {
-          const name = m[1].trim();
-          const qty = parseFractionOrNumber(m[2]);
+          const name = cleanIngredientName(m[1]);
+          const qty = extractQty(m[2]);
           const rawUnit = m[3] || 'pz';
           if (name && !isNaN(qty) && qty > 0) {
             addOrCondenseIngredient({ name, qty, unit: rawUnit, catName: targetCatName, priority });
@@ -3037,8 +3053,8 @@
         // 3. Fallback: solo numero iniziale senza unità esplicita ("3 uova")
         m = clean.match(new RegExp(`^(${qtyToken})\\s+(.+)$`, 'i'));
         if (m) {
-          const qty = parseFractionOrNumber(m[1]);
-          const name = m[2].trim();
+          const qty = extractQty(m[1]);
+          const name = cleanIngredientName(m[2]);
           if (!isNaN(qty) && qty > 0 && name) {
             addOrCondenseIngredient({ name, qty, unit: 'pz', catName: targetCatName, priority });
             count++;
@@ -3046,12 +3062,13 @@
           }
         }
 
-        addOrCondenseIngredient({ name: clean, qty: 1, unit: 'pz', catName: targetCatName, priority });
+        addOrCondenseIngredient({ name: cleanIngredientName(clean), qty: 1, unit: 'pz', catName: targetCatName, priority });
         count++;
       });
 
       return count;
     }
+
 
     // Tabs switching
     document.getElementById('tabListBtn').addEventListener('click', () => switchView('list'));
