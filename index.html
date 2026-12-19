@@ -2978,27 +2978,76 @@
       });
     }
 
+        function parseFractionOrNumber(token) {
+      if (!token) return NaN;
+      const t = token.trim().replace(',', '.');
+      if (t === '½') return 0.5;
+      if (t === '¼') return 0.25;
+      if (t === '¾') return 0.75;
+      if (t.includes('/')) {
+        const parts = t.split('/');
+        if (parts.length === 2) {
+          const num = parseFloat(parts[0]);
+          const den = parseFloat(parts[1]);
+          if (!isNaN(num) && !isNaN(den) && den !== 0) return num / den;
+        }
+      }
+      return parseFloat(t);
+    }
+
     function parseAndImportLines(rawText, catName, priority) {
       const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       if (!lines.length) return 0;
       const targetCatName = (catName || '').trim() || `Ricetta ${state.categories.length + 1}`;
       let count = 0;
 
+      const qtyToken = '(?:\\d+\\s*[½¼¾]|\\d+\\s*/\\s*\\d+|[½¼¾]|\\d+(?:[.,]\\d+)?)';
+      const unitRx = '(?:kg|kilogrammi|kilogrammo|chili|chilo|etti|etto|g|gr|grammi|grammo|ml|millilitri|cl|dl|l|litri|litro|pz|pezzi|pezzo|pacchi|pacco|confezioni|confezione|bustine|bustina|bustoni|bustone|cucchiai|cucchiaio|cucchiaini|cucchiaino|bottiglie|bottiglia|lattine|lattina|vasetti|vasetto|fette|fetta|spicchi|spicchio|mazzi|mazzo|rametti|rametto|cubetti|cubetto|rotoli|rotolo|tazze|tazza)';
+
       lines.forEach(line => {
-        let clean = line.replace(/^[-*•\d.)]+\s*/, '').trim();
+        let clean = line.replace(/^(?:[-*•–—]+|\d+[.)](?=\s+))\s*/, '').trim();
         if (!clean) return;
 
-        const matchStart = clean.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|gr|ml|cl|dl|l|pz|pacchi|pacco|bustine|bustina|cucchiai|cucchiaio|bottiglie|bottiglia|lattine|lattina|vasetti|vasetto)?\s+(.+)$/i);
-        if (matchStart) {
-          const qty = parseFloat(matchStart[1].replace(',', '.'));
-          const unit = matchStart[2] || 'pz';
-          const name = matchStart[3];
-          addOrCondenseIngredient({ name, qty, unit, catName: targetCatName, priority });
-          count++;
-        } else {
-          addOrCondenseIngredient({ name: clean, qty: 1, unit: 'pz', catName: targetCatName, priority });
-          count++;
+        // 1. Formato iniziale: "250 g farina", "250g farina", "1/2 kg patate", "1,5l latte", "3x uova"
+        let m = clean.match(new RegExp(`^(${qtyToken})\\s*(?:x\\s*)?(${unitRx})?(?=\\s|$|[:\\-–—,(])\\s*[:\\-–—]?\\s*(.+)$`, 'i'));
+        if (m) {
+          const qty = parseFractionOrNumber(m[1]);
+          const rawUnit = m[2] || 'pz';
+          let name = (m[3] || '').replace(/^[:\\-–—]+\\s*/, '').trim();
+          if (!isNaN(qty) && qty > 0 && name) {
+            addOrCondenseIngredient({ name, qty, unit: rawUnit, catName: targetCatName, priority });
+            count++;
+            return;
+          }
         }
+
+        // 2. Formato finale: "Farina 00 - 250 g", "Latte: 1 l", "Uova (4 pz)"
+        m = clean.match(new RegExp(`^(.+?)\\s*(?:[:\\-–—]+|\\()\\s*(${qtyToken})\\s*(${unitRx})?\\s*\\)?$`, 'i'));
+        if (m) {
+          const name = m[1].trim();
+          const qty = parseFractionOrNumber(m[2]);
+          const rawUnit = m[3] || 'pz';
+          if (name && !isNaN(qty) && qty > 0) {
+            addOrCondenseIngredient({ name, qty, unit: rawUnit, catName: targetCatName, priority });
+            count++;
+            return;
+          }
+        }
+
+        // 3. Fallback: solo numero iniziale senza unità esplicita ("3 uova")
+        m = clean.match(new RegExp(`^(${qtyToken})\\s+(.+)$`, 'i'));
+        if (m) {
+          const qty = parseFractionOrNumber(m[1]);
+          const name = m[2].trim();
+          if (!isNaN(qty) && qty > 0 && name) {
+            addOrCondenseIngredient({ name, qty, unit: 'pz', catName: targetCatName, priority });
+            count++;
+            return;
+          }
+        }
+
+        addOrCondenseIngredient({ name: clean, qty: 1, unit: 'pz', catName: targetCatName, priority });
+        count++;
       });
 
       return count;
