@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spesa-2-0-v18';
+const CACHE_NAME = 'spesa-2-0-v19';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
