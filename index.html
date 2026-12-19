@@ -219,7 +219,7 @@
       top: 0;
       z-index: 30;
       background: var(--bg);
-      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 8px;
+      padding: 10px 14px 8px;
       border-bottom: 1px solid var(--outline);
       transition: background-color 0.25s ease;
     }
@@ -1074,6 +1074,30 @@
       margin-bottom: 6px;
     }
 
+    .cat-palette-panel {
+      display: none;
+      padding: 9px 10px;
+      margin: -2px 0 8px;
+      border-radius: 14px;
+      background: var(--surface-variant);
+      border: 1px solid var(--outline);
+    }
+    .cat-palette-panel.open {
+      display: block;
+    }
+
+    .alloc-cat-select {
+      padding: 5px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      color: var(--on-surface);
+      font-size: 0.78rem;
+      font-weight: 700;
+      max-width: 130px;
+      outline: none;
+    }
+
     .empty-state {
       text-align: center;
       padding: 40px 20px;
@@ -1241,6 +1265,36 @@
     </div>
   </div>
 
+  <!-- 1b. Modal Edit Existing Product (Name, Unit, and Qty/Category/Priority per allocation) -->
+  <div class="modal-backdrop" id="editItemModal">
+    <div class="bottom-sheet" data-sheet="editItemModal">
+      <div class="sheet-handle-zone">
+        <div class="sheet-handle"></div>
+        <h2 class="sheet-title">Modifica ingrediente</h2>
+      </div>
+      <form id="editItemForm" class="sheet-body">
+        <input type="hidden" id="editItemIdInput" />
+        <div>
+          <label class="field-label" for="editItemNameInput">Nome / Descrizione ingrediente</label>
+          <input class="text-input" id="editItemNameInput" type="text" placeholder="Es. Farina tipo 00" required autocomplete="off" />
+        </div>
+        <div>
+          <label class="field-label">Unità di misura</label>
+          <div class="unit-chips-wrap" id="editUnitChipsWrap"></div>
+          <input class="text-input" id="editCustomUnitInput" type="text" placeholder="Scrivi unità personalizzata (es. mazzi, fette...)" style="display:none; margin-top:8px;" />
+        </div>
+        <div>
+          <span class="field-label">Quantità e categorie assegnate</span>
+          <div id="editAllocationsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+        <div class="sheet-footer" style="padding: 4px 0 0;">
+          <button type="button" class="btn-secondary" data-close="editItemModal">Annulla</button>
+          <button type="submit" class="btn-primary">Salva modifiche</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 2. Modal Import Recipe / List -->
   <div class="modal-backdrop" id="importModal">
     <div class="bottom-sheet" data-sheet="importModal">
@@ -1273,7 +1327,7 @@
     </div>
   </div>
 
-  <!-- 2b. Modal Export Priority Lists (Clean list without categories) -->
+  <!-- 2b. Modal Export Filter Lists (All priorities & categories) -->
   <div class="modal-backdrop" id="exportModal">
     <div class="bottom-sheet" data-sheet="exportModal">
       <div class="sheet-handle-zone">
@@ -1282,7 +1336,10 @@
       </div>
       <div class="sheet-body">
         <div>
-          <span class="field-label">Scegli una o più liste da includere (solo da acquistare)</span>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+            <span class="field-label" style="margin-bottom:0;">Priorità da includere</span>
+            <button type="button" class="mini-action-btn" id="exportSelectAllBtn" style="padding:4px 9px; font-size:0.72rem;">Seleziona tutto</button>
+          </div>
           <div class="unit-chips-wrap" id="exportPrioChips">
             <button type="button" class="unit-chip active" data-exp-prio="urgent">🔴 Urgentissimi</button>
             <button type="button" class="unit-chip active" data-exp-prio="imminent">🔵 Imminenti</button>
@@ -1290,7 +1347,11 @@
           </div>
         </div>
         <div>
-          <label class="field-label" for="exportPreviewArea">Anteprima lista pulita (senza categorie)</label>
+          <span class="field-label">Filtra per categorie create (nessuna = tutte)</span>
+          <div class="unit-chips-wrap" id="exportCatChips"></div>
+        </div>
+        <div>
+          <label class="field-label" for="exportPreviewArea">Anteprima lista pulita (solo da acquistare)</label>
           <textarea class="textarea-input" id="exportPreviewArea" rows="7" readonly style="font-size:0.86rem; line-height:1.45;"></textarea>
         </div>
       </div>
@@ -1375,14 +1436,14 @@
 
   <script>
     const PASTEL_PALETTE = [
-      '#fda4af',
-      '#fdba74',
-      '#fde047',
-      '#86efac',
-      '#7dd3fc',
-      '#c4b5fd',
-      '#f9a8d4',
-      '#5eead4'
+      '#fda4af', '#fb7185', '#f43f5e',
+      '#fdba74', '#fb923c', '#f59e0b',
+      '#fde047', '#facc15', '#bef264',
+      '#86efac', '#4ade80', '#34d399',
+      '#5eead4', '#2dd4bf', '#67e8f9',
+      '#7dd3fc', '#38bdf8', '#93c5fd',
+      '#a5b4fc', '#c4b5fd', '#d8b4fe',
+      '#f0abfc', '#f9a8d4', '#e2e8f0'
     ];
 
     const SKIN_BG_MAP = {
@@ -1621,10 +1682,16 @@
 
       const catMap = new Map();
       (remote.categories || []).forEach(c => {
-        if (!deletedSet.has(c.id)) catMap.set(c.id, c);
+        if (!deletedSet.has(c.id)) catMap.set(c.id, { ...c });
       });
-      state.categories.forEach(c => {
-        if (!deletedSet.has(c.id) && !catMap.has(c.id)) catMap.set(c.id, c);
+      state.categories.forEach(localC => {
+        if (deletedSet.has(localC.id)) return;
+        const remC = catMap.get(localC.id);
+        if (!remC) {
+          catMap.set(localC.id, { ...localC });
+        } else if ((localC.updatedAt || 0) >= (remC.updatedAt || 0)) {
+          catMap.set(localC.id, { ...remC, ...localC });
+        }
       });
       state.categories = Array.from(catMap.values());
 
@@ -1651,13 +1718,19 @@
       state.archive = Array.from(archMap.values());
     }
 
+    let pendingPush = false;
     async function pushToCloud() {
       saveLocal();
       if (!syncConfig.apiKey || !syncConfig.binId) return;
-      if (isSyncing) return;
+      if (isSyncing) {
+        pendingPush = true;
+        return;
+      }
       isSyncing = true;
+      pendingPush = false;
       updateSyncBadge('syncing', 'Salvo...');
       try {
+        const snapshotLocal = JSON.parse(JSON.stringify(state));
         const getRes = await fetch(`https://api.jsonbin.io/v3/b/${syncConfig.binId}/latest`, {
           headers: { 'X-Master-Key': syncConfig.apiKey, 'X-Access-Key': syncConfig.apiKey }
         });
@@ -1665,6 +1738,15 @@
           const json = await getRes.json();
           if (json && json.record) {
             mergeRemoteState(json.record);
+            // Ri-applica eventuali modifiche locali recenti di categorie non ancora salvate sul cloud
+            (snapshotLocal.categories || []).forEach(sc => {
+              const cur = state.categories.find(c => c.id === sc.id);
+              if (cur && (sc.updatedAt || 0) >= (cur.updatedAt || 0)) {
+                cur.name = sc.name;
+                cur.color = sc.color;
+                cur.updatedAt = sc.updatedAt;
+              }
+            });
             saveLocal();
           }
         }
@@ -1687,6 +1769,10 @@
         updateSyncBadge('error', 'Offline');
       } finally {
         isSyncing = false;
+        if (pendingPush) {
+          pendingPush = false;
+          pushToCloud();
+        }
       }
     }
 
@@ -1738,7 +1824,7 @@
       const existing = state.categories.find(c => c.name.toLowerCase() === trimmed.toLowerCase());
       if (existing) return existing;
       const color = preferredColor || PASTEL_PALETTE[state.categories.length % PASTEL_PALETTE.length];
-      const newCat = { id: uid('cat'), name: capitalizeFirst(trimmed), color };
+      const newCat = { id: uid('cat'), name: capitalizeFirst(trimmed), color, updatedAt: Date.now() };
       state.categories.push(newCat);
       return newCat;
     }
@@ -2142,16 +2228,23 @@
         const allocRowsHtml = item.allocations.map(al => {
           const cat = getCategoryById(al.catId);
           const prioIcon = al.priority === 'urgent' ? '🔴' : (al.priority === 'deferrable' ? '⚪' : '🔵');
+          const catOptions = state.categories.map(c =>
+            `<option value="${c.id}" ${c.id === al.catId ? 'selected' : ''}>${c.name}</option>`
+          ).join('');
           return `
             <div class="alloc-row">
               <div class="alloc-info">
                 <span class="cat-dot" style="background:${cat.color}"></span>
-                <span class="alloc-label">${prioIcon} ${cat.name}</span>
+                <span style="font-size:0.8rem; flex-shrink:0;">${prioIcon}</span>
+                <select class="alloc-cat-select" data-alloc-cat-item="${item.id}" data-alloc-cat-id="${al.id}" aria-label="Categoria per ${item.name}">
+                  ${catOptions}
+                </select>
               </div>
               <div class="stepper">
                 <button type="button" class="step-btn" data-action="dec" data-item="${item.id}" data-alloc="${al.id}">−</button>
                 <span class="step-val">${Math.round(al.boughtQty * 100) / 100} / ${Math.round(al.qty * 100) / 100}</span>
                 <button type="button" class="step-btn" data-action="inc" data-item="${item.id}" data-alloc="${al.id}">+</button>
+                <button type="button" class="step-btn" data-action="rem-alloc" data-item="${item.id}" data-alloc="${al.id}" title="Rimuovi quota di questa categoria" aria-label="Rimuovi quota di ${cat.name}" style="color:#dc2626; border-color:rgba(220,38,38,0.35);">✕</button>
               </div>
             </div>
           `;
@@ -2181,6 +2274,7 @@
               </div>
               ${allocRowsHtml}
               <div class="drawer-actions">
+                <button type="button" class="mini-action-btn" data-action="edit-item" data-item="${item.id}">✏️ Modifica</button>
                 <button type="button" class="mini-action-btn" data-action="archive-item" data-item="${item.id}">📦 Salva in Archivio</button>
                 <button type="button" class="mini-action-btn" data-action="add-cat" data-item="${item.id}">+ Aggiungi a categoria</button>
                 <button type="button" class="mini-action-btn danger" data-action="delete" data-item="${item.id}">Elimina</button>
@@ -2217,6 +2311,36 @@
         });
       });
 
+      container.querySelectorAll('.alloc-cat-select').forEach(sel => {
+        sel.addEventListener('click', (e) => e.stopPropagation());
+        sel.addEventListener('change', (e) => {
+          e.stopPropagation();
+          const item = state.items.find(i => i.id === sel.dataset.allocCatItem);
+          if (!item) return;
+          const al = item.allocations.find(a => a.id === sel.dataset.allocCatId);
+          if (!al) return;
+          const newCatId = sel.value;
+          if (newCatId === al.catId) return;
+
+          const duplicate = item.allocations.find(other =>
+            other.id !== al.id &&
+            other.catId === newCatId &&
+            other.priority === al.priority
+          );
+          if (duplicate) {
+            duplicate.qty = Math.round((duplicate.qty + al.qty) * 100) / 100;
+            duplicate.boughtQty = Math.min(duplicate.qty, Math.round((duplicate.boughtQty + al.boughtQty) * 100) / 100);
+            item.allocations = item.allocations.filter(x => x.id !== al.id);
+          } else {
+            al.catId = newCatId;
+          }
+          item.updatedAt = Date.now();
+          renderAll();
+          pushToCloud();
+          showToast('Categoria aggiornata');
+        });
+      });
+
       container.querySelectorAll('.step-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -2224,6 +2348,24 @@
           if (!item) return;
           const al = item.allocations.find(a => a.id === btn.dataset.alloc);
           if (!al) return;
+
+          if (btn.dataset.action === 'rem-alloc') {
+            item.allocations = item.allocations.filter(a => a.id !== al.id);
+            if (!item.allocations.length) {
+              if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
+              if (!state.deletedIds.includes(item.id)) state.deletedIds.push(item.id);
+              state.items = state.items.filter(i => i.id !== item.id);
+              expandedIds.delete(item.id);
+              showToast('Prodotto rimosso dalla lista');
+            } else {
+              item.updatedAt = Date.now();
+              showToast('Quota categoria rimossa');
+            }
+            renderAll();
+            pushToCloud();
+            return;
+          }
+
           const step = al.qty >= 100 ? 50 : (al.qty >= 10 ? 5 : 1);
           if (btn.dataset.action === 'inc') {
             al.boughtQty = Math.min(al.qty, Math.round((al.boughtQty + step) * 100) / 100);
@@ -2233,6 +2375,13 @@
           item.updatedAt = Date.now();
           renderAll();
           pushToCloud();
+        });
+      });
+
+      container.querySelectorAll('[data-action="edit-item"]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openEditItemModal(btn.dataset.item);
         });
       });
 
@@ -2567,6 +2716,164 @@
       }
     }
 
+    let editSelectedUnit = 'pz';
+    let editDraftAllocations = [];
+
+    function renderEditUnitChips() {
+      const wrap = document.getElementById('editUnitChipsWrap');
+      const customInput = document.getElementById('editCustomUnitInput');
+      const isCustom = !UNITS_LIST.includes(editSelectedUnit);
+
+      wrap.innerHTML = UNITS_LIST.map(u => `
+        <button type="button" class="unit-chip ${editSelectedUnit === u ? 'active' : ''}" data-edit-unit="${u}">${u}</button>
+      `).join('') + `<button type="button" class="unit-chip ${isCustom ? 'active' : ''}" data-edit-unit="__custom__">+ Altro</button>`;
+
+      customInput.style.display = isCustom ? 'block' : 'none';
+      if (isCustom && editSelectedUnit !== '__custom__') customInput.value = editSelectedUnit;
+
+      wrap.querySelectorAll('[data-edit-unit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.editUnit;
+          if (val === '__custom__') {
+            editSelectedUnit = customInput.value.trim() || '__custom__';
+            customInput.style.display = 'block';
+            customInput.focus();
+          } else {
+            editSelectedUnit = val;
+            customInput.style.display = 'none';
+          }
+          renderEditUnitChips();
+        });
+      });
+    }
+
+    function renderEditAllocations() {
+      const list = document.getElementById('editAllocationsList');
+      if (!editDraftAllocations.length) {
+        list.innerHTML = '<div style="font-size:0.82rem; color:var(--on-surface-variant);">Nessuna categoria rimasta: salvando l\'ingrediente verrà rimosso dalla lista.</div>';
+        return;
+      }
+
+      list.innerHTML = editDraftAllocations.map((al, idx) => {
+        const catOptions = state.categories.map(c =>
+          `<option value="${c.id}" ${c.id === al.catId ? 'selected' : ''}>${c.name}</option>`
+        ).join('');
+        return `
+          <div class="settings-section-box" style="padding:10px; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <select class="text-input" data-edit-al-cat="${idx}" style="padding:8px 10px; font-size:0.86rem; flex:1; min-width:0;">
+                ${catOptions}
+              </select>
+              <button type="button" class="mini-action-btn danger" data-edit-al-del="${idx}" title="Rimuovi quota" style="padding:7px 10px;">✕</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <input class="text-input" type="number" step="any" min="0.01" value="${al.qty}" data-edit-al-qty="${idx}" placeholder="Quantità" style="padding:8px 10px; font-size:0.88rem; width:110px;" />
+              <select class="text-input" data-edit-al-prio="${idx}" style="padding:8px 10px; font-size:0.84rem; flex:1; min-width:0;">
+                <option value="urgent" ${al.priority === 'urgent' ? 'selected' : ''}>🔴 Urgentissimo</option>
+                <option value="imminent" ${(al.priority || 'imminent') === 'imminent' ? 'selected' : ''}>🔵 Imminente</option>
+                <option value="deferrable" ${al.priority === 'deferrable' ? 'selected' : ''}>⚪ Differibile</option>
+              </select>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-edit-al-cat]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          editDraftAllocations[Number(sel.dataset.editAlCat)].catId = sel.value;
+        });
+      });
+      list.querySelectorAll('[data-edit-al-qty]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          editDraftAllocations[Number(inp.dataset.editAlQty)].qty = Math.max(0.01, parseFloat(inp.value) || 0.01);
+        });
+      });
+      list.querySelectorAll('[data-edit-al-prio]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          editDraftAllocations[Number(sel.dataset.editAlPrio)].priority = sel.value;
+        });
+      });
+      list.querySelectorAll('[data-edit-al-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          editDraftAllocations.splice(Number(btn.dataset.editAlDel), 1);
+          renderEditAllocations();
+        });
+      });
+    }
+
+    function openEditItemModal(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      document.getElementById('editItemIdInput').value = item.id;
+      document.getElementById('editItemNameInput').value = item.name;
+      editSelectedUnit = item.unit || 'pz';
+      editDraftAllocations = item.allocations.map(a => ({
+        id: a.id,
+        catId: a.catId,
+        qty: a.qty,
+        boughtQty: a.boughtQty || 0,
+        priority: a.priority || 'imminent'
+      }));
+      renderEditUnitChips();
+      renderEditAllocations();
+      openModal('editItemModal');
+    }
+
+    document.getElementById('editItemForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const itemId = document.getElementById('editItemIdInput').value;
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      const newName = document.getElementById('editItemNameInput').value.trim();
+      if (!newName) return;
+
+      const customU = document.getElementById('editCustomUnitInput').value.trim();
+      const finalUnit = normalizeUnit(editSelectedUnit === '__custom__' ? (customU || 'pz') : editSelectedUnit);
+
+      if (!editDraftAllocations.length) {
+        if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
+        if (!state.deletedIds.includes(item.id)) state.deletedIds.push(item.id);
+        state.items = state.items.filter(i => i.id !== item.id);
+        expandedIds.delete(item.id);
+        closeModal('editItemModal');
+        renderAll();
+        pushToCloud();
+        showToast('Ingrediente rimosso dalla lista');
+        return;
+      }
+
+      // Condensa eventuali quote duplicate (stessa categoria e stessa priorità)
+      const mergedAllocs = [];
+      editDraftAllocations.forEach(al => {
+        const cleanQty = Math.round(Math.max(0.01, parseFloat(al.qty) || 1) * 100) / 100;
+        const cleanBought = Math.min(cleanQty, Math.round((parseFloat(al.boughtQty) || 0) * 100) / 100);
+        const dup = mergedAllocs.find(m => m.catId === al.catId && m.priority === al.priority);
+        if (dup) {
+          dup.qty = Math.round((dup.qty + cleanQty) * 100) / 100;
+          dup.boughtQty = Math.min(dup.qty, Math.round((dup.boughtQty + cleanBought) * 100) / 100);
+        } else {
+          mergedAllocs.push({
+            id: al.id || uid('al'),
+            catId: al.catId,
+            qty: cleanQty,
+            boughtQty: cleanBought,
+            priority: al.priority || 'imminent'
+          });
+        }
+      });
+
+      item.name = capitalizeFirst(newName);
+      item.unit = finalUnit;
+      item.allocations = mergedAllocs;
+      item.updatedAt = Date.now();
+
+      closeModal('editItemModal');
+      renderAll();
+      pushToCloud();
+      showToast('Ingrediente aggiornato');
+    });
+
     function renderSettingsModal() {
       applySkin(currentSkin);
       document.getElementById('apiKeyInput').value = syncConfig.apiKey || '';
@@ -2583,35 +2890,85 @@
         });
       });
 
+      const openPaletteCatId = window._openPaletteCatId || null;
       const list = document.getElementById('catsManageList');
-      list.innerHTML = state.categories.map(c => `
-        <div class="cat-manage-row">
-          <input type="color" value="${c.color}" data-cat-color="${c.id}" style="width:32px; height:32px; border:none; background:none; cursor:pointer; flex-shrink:0;" />
-          <input type="text" class="text-input" value="${c.name}" data-cat-rename="${c.id}" style="padding:7px 10px; font-size:0.86rem; flex:1; min-width:0;" />
-          <button type="button" class="mini-action-btn danger" data-cat-delete="${c.id}" title="Elimina categoria" aria-label="Elimina categoria ${c.name}" style="flex-shrink:0; padding:7px 10px;">✕</button>
-        </div>
-      `).join('');
+      list.innerHTML = state.categories.map(c => {
+        const isPalOpen = openPaletteCatId === c.id;
+        const swatchesHtml = PASTEL_PALETTE.map(col => `
+          <button type="button" class="swatch ${c.color.toLowerCase() === col.toLowerCase() ? 'active' : ''}" style="background:${col}; width:26px; height:26px;" data-cat-palette-pick="${c.id}" data-col="${col}" title="${col}"></button>
+        `).join('');
+        return `
+          <div class="cat-manage-row">
+            <button type="button" data-cat-palette-toggle="${c.id}" title="Scegli colore dalla palette" aria-label="Palette colori ${c.name}" style="width:32px; height:32px; border-radius:10px; border:2px solid var(--on-surface); background:${c.color}; cursor:pointer; flex-shrink:0;"></button>
+            <input type="text" class="text-input" value="${c.name}" data-cat-rename="${c.id}" style="padding:7px 10px; font-size:0.86rem; flex:1; min-width:0;" />
+            <button type="button" class="mini-action-btn danger" data-cat-delete="${c.id}" title="Elimina categoria" aria-label="Elimina categoria ${c.name}" style="flex-shrink:0; padding:7px 10px;">✕</button>
+          </div>
+          <div class="cat-palette-panel ${isPalOpen ? 'open' : ''}" data-cat-palette-panel="${c.id}">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:7px;">
+              <span style="font-size:0.72rem; font-weight:800; color:var(--on-surface-variant);">Palette colori</span>
+              <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:700; color:var(--on-surface-variant); cursor:pointer;">
+                <span>Personalizzato</span>
+                <input type="color" value="${c.color}" data-cat-color="${c.id}" style="width:26px; height:22px; border:none; background:none; cursor:pointer; padding:0;" />
+              </label>
+            </div>
+            <div class="swatch-row">${swatchesHtml}</div>
+          </div>
+        `;
+      }).join('');
 
-      list.querySelectorAll('[data-cat-color]').forEach(inp => {
-        inp.addEventListener('change', () => {
-          const cat = state.categories.find(c => c.id === inp.dataset.catColor);
+      list.querySelectorAll('[data-cat-palette-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cid = btn.dataset.catPaletteToggle;
+          window._openPaletteCatId = (window._openPaletteCatId === cid) ? null : cid;
+          renderSettingsModal();
+        });
+      });
+
+      list.querySelectorAll('[data-cat-palette-pick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cat = state.categories.find(c => c.id === btn.dataset.catPalettePick);
           if (cat) {
-            cat.color = inp.value;
+            cat.color = btn.dataset.col;
+            cat.updatedAt = Date.now();
+            saveLocal();
+            renderSettingsModal();
             renderAll();
             pushToCloud();
+            showToast('Colore categoria salvato');
           }
         });
       });
 
-      list.querySelectorAll('[data-cat-rename]').forEach(inp => {
-        inp.addEventListener('change', () => {
-          const cat = state.categories.find(c => c.id === inp.dataset.catRename);
-          if (cat && inp.value.trim()) {
-            cat.name = inp.value.trim();
+      list.querySelectorAll('[data-cat-color]').forEach(inp => {
+        const applyColor = () => {
+          const cat = state.categories.find(c => c.id === inp.dataset.catColor);
+          if (cat) {
+            cat.color = inp.value;
+            cat.updatedAt = Date.now();
+            saveLocal();
+            renderSettingsModal();
             renderAll();
             pushToCloud();
           }
-        });
+        };
+        inp.addEventListener('change', applyColor);
+      });
+
+      list.querySelectorAll('[data-cat-rename]').forEach(inp => {
+        const applyName = () => {
+          const cat = state.categories.find(c => c.id === inp.dataset.catRename);
+          const trimmed = inp.value.trim();
+          if (cat && trimmed && cat.name !== trimmed) {
+            cat.name = trimmed;
+            cat.updatedAt = Date.now();
+            saveLocal();
+            renderAll();
+            pushToCloud();
+            showToast('Nome categoria salvato');
+          }
+        };
+        inp.addEventListener('change', applyName);
+        inp.addEventListener('blur', applyName);
       });
 
       list.querySelectorAll('[data-cat-delete]').forEach(btn => {
@@ -2670,15 +3027,52 @@
     });
 
     const selectedExportPriorities = new Set(['urgent', 'imminent']);
+    const selectedExportCategories = new Set(); // vuoto = tutte le categorie
+
+    function renderExportCategoryChips() {
+      const wrap = document.getElementById('exportCatChips');
+      if (!wrap) return;
+      const allActive = selectedExportCategories.size === 0;
+      const allChip = `<button type="button" class="unit-chip ${allActive ? 'active' : ''}" data-exp-cat="ALL">Tutte</button>`;
+      const catChips = state.categories.map(c => {
+        const isAct = selectedExportCategories.has(c.id);
+        return `<button type="button" class="unit-chip ${isAct ? 'active' : ''}" data-exp-cat="${c.id}" style="display:inline-flex; align-items:center; gap:5px;">
+          <span class="cat-dot" style="background:${c.color}"></span>${c.name}
+        </button>`;
+      }).join('');
+      wrap.innerHTML = allChip + catChips;
+
+      wrap.querySelectorAll('[data-exp-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.expCat;
+          if (val === 'ALL') {
+            selectedExportCategories.clear();
+          } else {
+            if (selectedExportCategories.has(val)) {
+              selectedExportCategories.delete(val);
+            } else {
+              selectedExportCategories.add(val);
+            }
+          }
+          renderExportCategoryChips();
+          refreshExportModalPreview();
+        });
+      });
+    }
 
     function buildExportListText() {
       const activePrios = Array.from(selectedExportPriorities);
       if (!activePrios.length) return '';
+      const filterByCats = selectedExportCategories.size > 0;
 
       const lines = [];
       state.items.forEach(item => {
         const remainingQty = item.allocations
-          .filter(a => activePrios.includes(a.priority || 'imminent') && a.boughtQty < a.qty)
+          .filter(a =>
+            activePrios.includes(a.priority || 'imminent') &&
+            (!filterByCats || selectedExportCategories.has(a.catId)) &&
+            a.boughtQty < a.qty
+          )
           .reduce((sum, a) => sum + (a.qty - a.boughtQty), 0);
 
         const roundedRemaining = Math.round(remainingQty * 100) / 100;
@@ -2695,8 +3089,12 @@
         imminent: 'Imminenti',
         deferrable: 'Differibili'
       };
-      const titleSuffix = activePrios.map(p => labelsMap[p] || p).join(' + ');
-      return `🛒 Lista Spesa (${titleSuffix})\n\n${lines.join('\n')}`;
+      const prioPart = activePrios.map(p => labelsMap[p] || p).join(' + ');
+      const catNames = filterByCats
+        ? Array.from(selectedExportCategories).map(cid => getCategoryById(cid).name).join(', ')
+        : '';
+      const headerSuffix = catNames ? `${prioPart} · ${catNames}` : prioPart;
+      return `🛒 Lista Spesa (${headerSuffix})\n\n${lines.join('\n')}`;
     }
 
     function refreshExportModalPreview() {
@@ -2707,7 +3105,7 @@
         return;
       }
       const txt = buildExportListText();
-      previewEl.value = txt || 'Nessun prodotto da acquistare per la selezione scelta.';
+      previewEl.value = txt || 'Nessun prodotto da acquistare per i filtri selezionati.';
     }
 
     function openExportSelectorModal() {
@@ -2715,12 +3113,37 @@
       selectedExportPriorities.clear();
       selectedExportPriorities.add('urgent');
       selectedExportPriorities.add('imminent');
+      selectedExportCategories.clear();
+
+      // Se l'utente sta già filtrando per una categoria o Urgentissimi nella schermata principale, preseleziona quel filtro
+      if (activeFilter === 'URGENT') {
+        selectedExportPriorities.clear();
+        selectedExportPriorities.add('urgent');
+      } else if (activeFilter !== 'ALL') {
+        selectedExportCategories.add(activeFilter);
+        selectedExportPriorities.add('deferrable');
+      }
+
       document.querySelectorAll('#exportPrioChips [data-exp-prio]').forEach(btn => {
         btn.classList.toggle('active', selectedExportPriorities.has(btn.dataset.expPrio));
       });
+      renderExportCategoryChips();
       refreshExportModalPreview();
       openModal('exportModal');
     }
+
+    document.getElementById('exportSelectAllBtn').addEventListener('click', () => {
+      selectedExportPriorities.clear();
+      selectedExportPriorities.add('urgent');
+      selectedExportPriorities.add('imminent');
+      selectedExportPriorities.add('deferrable');
+      selectedExportCategories.clear();
+      document.querySelectorAll('#exportPrioChips [data-exp-prio]').forEach(btn => {
+        btn.classList.add('active');
+      });
+      renderExportCategoryChips();
+      refreshExportModalPreview();
+    });
 
     document.querySelectorAll('#exportPrioChips [data-exp-prio]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2780,6 +3203,24 @@
     document.getElementById('openSettingsBtn').addEventListener('click', () => {
       renderSettingsModal();
       openModal('settingsModal');
+    });
+
+    document.querySelector('#settingsModal [data-close="settingsModal"]').addEventListener('click', () => {
+      let changed = false;
+      document.querySelectorAll('#catsManageList [data-cat-rename]').forEach(inp => {
+        const cat = state.categories.find(c => c.id === inp.dataset.catRename);
+        const trimmed = inp.value.trim();
+        if (cat && trimmed && cat.name !== trimmed) {
+          cat.name = trimmed;
+          cat.updatedAt = Date.now();
+          changed = true;
+        }
+      });
+      if (changed) {
+        saveLocal();
+        renderAll();
+        pushToCloud();
+      }
     });
 
     document.getElementById('syncStatusBtn').addEventListener('click', () => {
